@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Upload, Sticker, Download, X, ImageIcon, ArrowLeft } from 'lucide-react';
+import { Camera, Upload, Sticker, Download, X, ImageIcon, ArrowLeft, Share2, Copy, Check, Users, Loader2, Link2 } from 'lucide-react';
 import CameraComponent from './Camera';
 import PhotoStrip, { StickerObject, PhotoStripHandle, PhotoShape } from './PhotoStrip';
 import LandingPage from './LandingPage';
@@ -9,7 +9,16 @@ import PrivacyPolicy from './PrivacyPolicy';
 import Contact from './Contact';
 import Support from './Support';
 import ChooseLayout, { LayoutConfig } from './ChooseLayout';
+import DuoJoin from './DuoJoin';
 import { supabase } from '../lib/supabaseClient';
+import {
+  DUO_SLOTS,
+  buildDuoShareUrl,
+  createDuoSession,
+  fetchDuoSession,
+  updateDuoColumn,
+  updateDuoStyle,
+} from '../lib/duoSession';
 
 interface Photo {
   id: string;
@@ -18,6 +27,15 @@ interface Photo {
   filter: string;
   isMirrored?: boolean;
 }
+
+// Foto dari sesi Duo sudah diflatten (filter & mirror ikut ke piksel).
+const toStoredPhoto = (dataUrl: string, prefix: string, index: number): Photo => ({
+  id: `${prefix}-${index}`,
+  dataUrl,
+  timestamp: 0,
+  filter: 'none',
+  isMirrored: false,
+});
 
 const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: LayoutConfig }> = ({ onNavigate, layout }) => {
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -30,6 +48,22 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
   const [fetchedStickers, setFetchedStickers] = useState<{ name: string, url: string }[]>([]);
   const [fetchedPapers, setFetchedPapers] = useState<{ name: string, url: string }[]>([]);
   const stripRef = useRef<PhotoStripHandle>(null);
+
+  // --- DUO SPLIT (2 kolom x 4 pose) ---
+  const isDuo = layout.type === 'duo-4';
+  const slotCount = isDuo ? DUO_SLOTS : layout.photoCount;
+  const [partnerPhotos, setPartnerPhotos] = useState<Photo[]>([]);
+  const [duoSessionId, setDuoSessionId] = useState<string | null>(null);
+  const [duoShareUrl, setDuoShareUrl] = useState('');
+  const [duoBusy, setDuoBusy] = useState(false);
+  const [duoCopied, setDuoCopied] = useState(false);
+  const [duoError, setDuoError] = useState<string | null>(null);
+  const duoReady = isDuo && partnerPhotos.length >= DUO_SLOTS;
+  // Kolom 1 = host (0-3), kolom 2 = partner (4-7); slot kosong tetap undefined.
+  const stripPhotos = isDuo
+    ? Array.from({ length: layout.photoCount }, (_, index) =>
+        index < DUO_SLOTS ? photos[index] : partnerPhotos[index - DUO_SLOTS])
+    : photos;
 
   // --- SUPABASE: Fetch Stickers & Papers ---
   useEffect(() => {
@@ -44,7 +78,9 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
         if (stickersError) {
           console.error('Sticker fetch error:', stickersError.message);
         } else if (stickersData) {
-          setFetchedStickers(stickersData.map((s: any) => ({ name: s.name, url: s.url })));
+          setFetchedStickers(
+            (stickersData as unknown as { name: string; url: string }[]).map((s) => ({ name: s.name, url: s.url })),
+          );
         }
 
         // Fetch Papers
@@ -56,7 +92,9 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
         if (papersError) {
           console.error('Paper fetch error:', papersError.message);
         } else if (papersData) {
-          setFetchedPapers(papersData.map((p: any) => ({ name: p.name, url: p.url })));
+          setFetchedPapers(
+            (papersData as unknown as { name: string; url: string }[]).map((p) => ({ name: p.name, url: p.url })),
+          );
         }
       } catch (err) {
         console.error('Asset fetch failed:', err);
@@ -74,7 +112,7 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
   ];
 
   const handlePhotoCapture = (photoDataUrl: string, filter: string, isMirrored: boolean = true) => {
-    if (photos.length < layout.photoCount) {
+    if (photos.length < slotCount) {
       const newPhoto = {
         id: Date.now().toString(),
         dataUrl: photoDataUrl,
@@ -84,7 +122,7 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
       };
       setPhotos(prev => [...prev, newPhoto]);
     }
-    if (photos.length === layout.photoCount - 1) setShowCamera(false);
+    if (photos.length === slotCount - 1) setShowCamera(false);
   };
 
   const handleDeletePhoto = (id: string) => {
@@ -94,10 +132,15 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
   const resetPhotos = () => {
     setPhotos([]);
     setActiveStickers([]);
+    setPartnerPhotos([]);
+    setDuoSessionId(null);
+    setDuoShareUrl('');
+    setDuoCopied(false);
+    setDuoError(null);
   };
 
   const toggleCamera = () => {
-    if (photos.length < layout.photoCount) setShowCamera(!showCamera);
+    if (photos.length < slotCount) setShowCamera(!showCamera);
   };
 
   const handleDownload = () => {
@@ -119,7 +162,7 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
 
   const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && photos.length < layout.photoCount) {
+    if (file && photos.length < slotCount) {
       const reader = new FileReader();
       reader.onload = (e) => {
         if (typeof e.target?.result === 'string') {
@@ -153,6 +196,86 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
     setActiveStickers(prev => prev.filter(s => s.id !== id));
   };
 
+  // --- DUO SPLIT: buat link, sinkron gaya, tunggu kolom partner ---
+  const handleCreateShareLink = async () => {
+    setDuoBusy(true);
+    setDuoError(null);
+    try {
+      const id = await createDuoSession(
+        photos.map((photo) => ({ dataUrl: photo.dataUrl, filter: photo.filter, isMirrored: photo.isMirrored })),
+        { background, textColor, photoShape },
+      );
+      setDuoSessionId(id);
+      setDuoShareUrl(buildDuoShareUrl(id));
+    } catch (err) {
+      setDuoError(err instanceof Error ? err.message : 'Gagal membuat link Duo.');
+    } finally {
+      setDuoBusy(false);
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(duoShareUrl);
+      setDuoCopied(true);
+      setTimeout(() => setDuoCopied(false), 2000);
+    } catch {
+      setDuoError('Browser memblokir clipboard. Salin link secara manual.');
+    }
+  };
+
+  // Perubahan background / warna teks / bentuk foto ikut tersimpan ke sesi.
+  useEffect(() => {
+    if (!duoSessionId) return;
+    updateDuoStyle(duoSessionId, { background, textColor, photoShape }).catch((err) => {
+      console.error('Duo style sync failed:', err);
+    });
+  }, [duoSessionId, background, textColor, photoShape]);
+
+  // Polling: begitu partner mengirim 4 fotonya, kolom 2 langsung terisi.
+  useEffect(() => {
+    if (!duoSessionId) return;
+    let cancelled = false;
+
+    const sync = async () => {
+      try {
+        const session = await fetchDuoSession(duoSessionId);
+        if (cancelled || !session) return;
+        setPartnerPhotos((prev) => {
+          if (
+            prev.length === session.guestPhotos.length &&
+            prev.every((photo, index) => photo.dataUrl === session.guestPhotos[index])
+          ) {
+            return prev;
+          }
+          return session.guestPhotos.map((url, index) => toStoredPhoto(url, 'partner', index));
+        });
+      } catch (err) {
+        console.error('Duo session sync failed:', err);
+      }
+    };
+
+    sync();
+    const interval = setInterval(sync, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [duoSessionId]);
+
+  // Foto kolom 1 yang diubah setelah link dibuat ikut diperbarui di server.
+  useEffect(() => {
+    if (!duoSessionId || photos.length !== DUO_SLOTS) return;
+    const timeout = setTimeout(() => {
+      updateDuoColumn(
+        duoSessionId,
+        'host',
+        photos.map((photo) => ({ dataUrl: photo.dataUrl, filter: photo.filter, isMirrored: photo.isMirrored })),
+      ).catch((err) => console.error('Duo host sync failed:', err));
+    }, 800);
+    return () => clearTimeout(timeout);
+  }, [duoSessionId, photos]);
+
   return (
     <div className="min-h-screen bg-[#F0F7FF] pb-10">
       <Navbar onNavigate={onNavigate} activePage="booth" />
@@ -174,10 +297,10 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
           {/* Left Column: Preview */}
           <div className="lg:col-span-5 order-1 lg:order-1">
             <div className="sticky top-24 flex flex-col items-center">
-              <div className={`relative transform transition-all duration-300 hover:scale-[1.02] shadow-2xl rounded-sm overflow-hidden border-[6px] border-white ${layout.type.startsWith('grid') ? 'w-[300px] lg:w-[320px]' : 'w-[160px] lg:w-[200px]'}`}>
+              <div className={`relative transform transition-all duration-300 hover:scale-[1.02] shadow-2xl rounded-sm overflow-hidden border-[6px] border-white ${layout.type.startsWith('grid') || isDuo ? 'w-[300px] lg:w-[320px]' : 'w-[160px] lg:w-[200px]'}`}>
                 <PhotoStrip
                   ref={stripRef}
-                  photos={photos}
+                  photos={stripPhotos}
                   layout={layout}
                   background={background}
                   onDeletePhoto={handleDeletePhoto}
@@ -186,12 +309,13 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
                   onDeleteSticker={deleteSticker}
                   photoShape={photoShape}
                   textColor={textColor}
+                  lock={isDuo ? { tail: DUO_SLOTS } : undefined}
                 />
               </div>
               <div className="mt-8 flex gap-4 w-full justify-center">
                 <button
                   onClick={handleDownload}
-                  disabled={photos.length < layout.photoCount}
+                  disabled={photos.length < slotCount || (isDuo && !duoReady)}
                   className="px-6 py-2 rounded-full bg-blue-400 text-white font-semibold hover:bg-blue-500 transition-colors shadow-md disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   <Download className="w-4 h-4" /> Download
@@ -210,7 +334,7 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
 
             {/* Camera/Upload Section */}
             <div>
-              {showCamera && photos.length < layout.photoCount ? (
+              {showCamera && photos.length < slotCount ? (
                 <div className="relative bg-black rounded-[2.5rem] overflow-hidden shadow-2xl mx-auto lg:mx-0 w-fit ring-8 ring-white/50">
                   <div className="absolute top-0 left-0 right-0 p-6 z-20 flex justify-between items-start pointer-events-none">
                     <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/30 backdrop-blur-md border border-white/10 text-white text-sm font-medium pointer-events-auto">
@@ -230,18 +354,18 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
                 <div className="text-center lg:text-left mb-8">
                   <button
                     onClick={toggleCamera}
-                    disabled={photos.length >= layout.photoCount}
+                    disabled={photos.length >= slotCount}
                     className="inline-flex items-center gap-3 bg-stone-800 hover:bg-black text-white px-8 py-4 rounded-full font-bold shadow-lg transition-all hover:scale-105 active:scale-95 disabled:bg-stone-300 disabled:cursor-not-allowed"
                   >
                     <Camera className="w-5 h-5" />
-                    {photos.length >= layout.photoCount ? 'Photo Strip Ready' : `Take Photos (${photos.length}/${layout.photoCount})`}
+                    {photos.length >= slotCount ? 'Photo Strip Ready' : `Take Photos (${photos.length}/${slotCount})`}
                   </button>
                   <p className="mt-3 text-stone-400 text-sm pl-2">Click to start the camera sequence</p>
                 </div>
               )}
             </div>
 
-            {!showCamera && photos.length < layout.photoCount && (
+            {!showCamera && photos.length < slotCount && (
               <div className="text-center lg:text-left mb-8 -mt-6">
                 <p className="text-sm text-stone-500 mb-2">Or upload existing photos</p>
                 <label className="inline-flex items-center gap-3 bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 px-6 py-3 rounded-full font-medium shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer">
@@ -249,6 +373,57 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
                   <span>Upload Photo</span>
                   <input type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
                 </label>
+              </div>
+            )}
+
+            {/* Duo Split: share link untuk kolom 2 */}
+            {isDuo && (
+              <div className="bg-white/70 border border-blue-100 rounded-3xl p-6 space-y-4">
+                <h3 className="text-lg font-semibold text-stone-800 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-500" /> Duo Split
+                </h3>
+                <p className="text-sm text-stone-500">
+                  Kolom 1 = fotomu. Bagikan link di bawah supaya orang lain mengisi kolom 2 dengan {DUO_SLOTS} fotonya.
+                </p>
+
+                {!duoShareUrl ? (
+                  <button
+                    onClick={handleCreateShareLink}
+                    disabled={photos.length < DUO_SLOTS || duoBusy}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-500 text-white font-semibold hover:bg-blue-600 transition-colors disabled:bg-stone-300 disabled:cursor-not-allowed"
+                  >
+                    {duoBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
+                    {photos.length < DUO_SLOTS
+                      ? `Isi ${DUO_SLOTS - photos.length} foto lagi untuk buat link`
+                      : 'Buat Link Partner'}
+                  </button>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Link2 className="w-4 h-4 text-stone-400 shrink-0" />
+                      <input
+                        readOnly
+                        value={duoShareUrl}
+                        onFocus={(e) => e.currentTarget.select()}
+                        className="flex-1 min-w-0 text-sm bg-white border border-stone-200 rounded-full px-4 py-2 text-stone-600"
+                      />
+                      <button
+                        onClick={handleCopyShareLink}
+                        className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-stone-800 text-white text-sm font-semibold hover:bg-black transition-colors"
+                      >
+                        {duoCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        {duoCopied ? 'Tersalin' : 'Salin'}
+                      </button>
+                    </div>
+                    <p className={`text-sm font-medium ${duoReady ? 'text-green-600' : 'text-amber-600'}`}>
+                      {duoReady
+                        ? 'Kolom 2 terisi. Strip lengkap siap diunduh.'
+                        : `Menunggu partner mengirim ${DUO_SLOTS} foto ke kolom 2...`}
+                    </p>
+                  </>
+                )}
+
+                {duoError && <p className="text-sm text-red-500">{duoError}</p>}
               </div>
             )}
 
@@ -383,11 +558,27 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
 const PhotoBooth: React.FC = () => {
   const [currentPage, setCurrentPage] = useState('landing');
   const [selectedLayout, setSelectedLayout] = useState<LayoutConfig | null>(null);
+  const [duoSessionId, setDuoSessionId] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get('duo'),
+  );
 
   const navigate = (page: string) => {
     setCurrentPage(page);
     window.scrollTo(0, 0);
   };
+
+  // Link partner (?duo=<id>) mengalahkan navigasi biasa selama belum ditinggalkan.
+  const leaveDuo = (page: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('duo');
+    window.history.replaceState({}, '', url.toString());
+    setDuoSessionId(null);
+    navigate(page);
+  };
+
+  if (duoSessionId) {
+    return <DuoJoin sessionId={duoSessionId} onNavigate={leaveDuo} />;
+  }
 
   return (
     <>

@@ -179,6 +179,9 @@ const CameraComponent: React.FC<CameraProps> = ({ onCapture, layout }) => {
       case 'strip-2': return { ...baseStyle, aspectRatio: '2/3', maxWidth: '360px' };
       case 'grid-4': return { ...baseStyle, aspectRatio: '2/3', maxWidth: '360px' };
 
+      // Duo Split: tiap slot 4:3 (2 kolom x 4 baris pada kanvas 4x6)
+      case 'duo-4': return { ...baseStyle, aspectRatio: '4/3', maxWidth: '480px' };
+
       // Default (Standard Landscape)
       default: return { ...baseStyle, aspectRatio: '3/2', maxWidth: '480px' };
     }

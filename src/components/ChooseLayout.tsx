@@ -3,7 +3,7 @@ import { ArrowLeft, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Navbar from './Navbar';
 import { supabase } from '../lib/supabaseClient';
 
-export type LayoutType = 'strip-2' | 'strip-4' | 'grid-4' | 'grid-6';
+export type LayoutType = 'strip-2' | 'strip-4' | 'grid-4' | 'grid-6' | 'duo-4';
 
 export interface LayoutConfig {
     id: string;
@@ -15,6 +15,18 @@ export interface LayoutConfig {
     cssClass: string; // for preview styling
     previewImage: string;
 }
+
+// Layout kolaborasi: kolom 1 diisi user pertama, kolom 2 diisi lewat share link.
+export const DUO_LAYOUT: LayoutConfig = {
+    id: 'duo-4',
+    type: 'duo-4',
+    title: 'Duo Split',
+    description: 'Size 4 x 6 (2 Kolom x 4 Pose)',
+    photoCount: 8,
+    aspectRatio: 2 / 3, // 4x6
+    cssClass: 'duo-4',
+    previewImage: '/LayoutType/type 5.svg'
+};
 
 export const DEFAULT_LAYOUTS: LayoutConfig[] = [
     {
@@ -57,6 +69,7 @@ export const DEFAULT_LAYOUTS: LayoutConfig[] = [
         cssClass: 'grid-4',
         previewImage: '/LayoutType/type 4.png'
     },
+    DUO_LAYOUT,
 ];
 
 interface ChooseLayoutProps {
@@ -90,9 +103,19 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect, onNavigate }) => 
 
                 if (error) {
                     console.error('Supabase fetch error:', error.message);
+                    setLayouts(DEFAULT_LAYOUTS);
                 } else if (data && data.length > 0) {
                     console.log('✅ Loaded layouts from Supabase:', data.length);
-                    const mappedLayouts: LayoutConfig[] = data.map((item: any) => ({
+                    const mappedLayouts: LayoutConfig[] = (data as unknown as {
+                        id: string;
+                        type: LayoutType;
+                        title: string;
+                        description: string;
+                        photo_count: number;
+                        aspect_ratio: number;
+                        css_class: string;
+                        preview_image_url: string;
+                    }[]).map((item) => ({
                         id: item.id,
                         type: item.type as LayoutType,
                         title: item.title,
@@ -102,12 +125,22 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect, onNavigate }) => 
                         cssClass: item.css_class,
                         previewImage: item.preview_image_url
                     }));
-                    setLayouts(mappedLayouts);
+                    // Layout yang hanya ada di kode (mis. Duo Split) tetap tampil
+                    // meski belum di-seed ke tabel Supabase.
+                    const merged = [...mappedLayouts];
+                    DEFAULT_LAYOUTS.forEach((defaultLayout) => {
+                        if (!merged.some((layout) => layout.id === defaultLayout.id)) {
+                            merged.push(defaultLayout);
+                        }
+                    });
+                    setLayouts(merged);
                 } else {
-                    console.warn('⚠️ Layouts table is empty.');
+                    console.warn('⚠️ Layouts table is empty, using bundled layouts.');
+                    setLayouts(DEFAULT_LAYOUTS);
                 }
             } catch (err) {
                 console.error('Error connecting to Supabase:', err);
+                setLayouts(DEFAULT_LAYOUTS);
             } finally {
                 setIsLoading(false);
             }
@@ -126,7 +159,7 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect, onNavigate }) => 
                     <p className="text-stone-500 text-lg italic">Select from our collection of photo booth layouts</p>
                 </div>
 
-                {isLoading && layouts === DEFAULT_LAYOUTS ? (
+                {isLoading ? (
                     <div className="flex justify-center my-10">
                         <Loader2 className="w-8 h-8 animate-spin text-stone-400" />
                     </div>

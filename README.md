@@ -54,8 +54,9 @@ high-resolution JPEG.
 
 The application is a **fully client-side SPA** — photos are captured from the webcam via the MediaDevices API,
 processed on an HTML Canvas, and rendered into a final image entirely in the browser. Supabase is used **only**
-as a lightweight content backend for assets (layouts, stickers, paper templates), so no user data or photos are
-ever transmitted.
+as a lightweight content backend for assets (layouts, stickers, paper templates) plus the optional
+`duo_sessions` table that carries a Duo Split strip between two people. Photos are only uploaded there when a
+user explicitly creates a share link.
 
 ### Highlights
 
@@ -167,7 +168,8 @@ The demo runs on Vercel. Camera access requires **HTTPS** (or `localhost`) — t
 - **Single-page state machine.** Navigation is a `currentPage` string in `PhotoBooth.tsx` — no router dependency, keeping the bundle small.
 - **Canvas replay, not screenshotting.** Export does *not* use an HTML-to-image library. Instead `PhotoStrip` re-measures every element with `getBoundingClientRect()` and redraws it on a high-resolution canvas. This avoids CORS failures and produces crisp output at any size.
 - **Preview === output.** Shape masks (rounded, heart) are implemented identically in CSS and in canvas paths so what you see is what you download.
-- **Content lives in the database.** Layouts, stickers, and paper backgrounds are fetched from Supabase, so non-developers can extend the library at runtime.
+- **Content lives in the database.** Layouts, stickers, and paper backgrounds are fetched from Supabase, so non-developers can extend the library at runtime. Bundled layouts (`DEFAULT_LAYOUTS`) are merged in, so a layout that only exists in code (Duo Split) still shows up before the table is seeded.
+- **Duo Split hand-off.** Column 1 is captured locally, the strip is inserted into `duo_sessions`, and the share URL `?duo=<id>` lets a second person fill column 2; the host polls the row every 4 s and renders the combined 2×4 strip.
 
 ---
 
@@ -232,14 +234,15 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key
 
 ## 🗄️ Supabase Setup
 
-The app expects three tables. All of them are **read-only for anonymous users**.
+The app expects four tables. `layouts`, `stickers`, and `paper` are **read-only for anonymous users**;
+`duo_sessions` is the exception that backs the shareable Duo Split layout.
 
 ### 1. `layouts`
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | `text` / `uuid` | Primary key |
-| `type` | `text` | One of `strip-2`, `strip-4`, `grid-4`, `grid-6` |
+| `type` | `text` | One of `strip-2`, `strip-4`, `grid-4`, `grid-6`, `duo-4` |
 | `title` | `text` | Display name |
 | `description` | `text` | e.g. `Size 2 x 6 Strip (4 Pose)` |
 | `photo_count` | `int4` | Number of photo slots |
@@ -262,6 +265,36 @@ The app expects three tables. All of them are **read-only for anonymous users**.
 | `name` | `text` | Unique paper name (sort key) |
 | `url` | `text` | Public background image URL |
 
+### 4. `duo_sessions`
+
+Backs the **Duo Split** layout (2 columns × 4 poses): column 1 is filled by the person who starts the strip,
+column 2 by whoever opens the shared `?duo=<id>` link. Photos are stored as compressed JPEG data URLs so the
+strip survives the hand-off without a storage bucket.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` | Primary key, `default gen_random_uuid()` |
+| `host_photos` | `text[]` | 4 photos for column 1 (data URLs) |
+| `guest_photos` | `text[]` | 4 photos for column 2 (data URLs) |
+| `background` | `text` | Strip background color or image URL |
+| `text_color` | `text` | Caption color |
+| `photo_shape` | `text` | `rect`, `rounded`, `circle`, or `heart` |
+| `created_at` | `timestamptz` | `default now()` |
+| `updated_at` | `timestamptz` | Touched on every write |
+
+```sql
+create table public.duo_sessions (
+  id uuid primary key default gen_random_uuid(),
+  host_photos text[] not null default '{}',
+  guest_photos text[] not null default '{}',
+  background text not null default '#a59983ff',
+  text_color text not null default '#ffffff',
+  photo_shape text not null default 'rect',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+```
+
 ### Row Level Security
 
 Enable RLS and allow public reads only:
@@ -275,6 +308,25 @@ create policy "Public read layouts"  on public.layouts  for select using (true);
 create policy "Public read stickers" on public.stickers for select using (true);
 create policy "Public read paper"    on public.paper    for select using (true);
 ```
+
+`duo_sessions` is the one writable table — anonymous users must insert a session and later update it by id
+(no listing, so a link is required to reach a row):
+
+```sql
+alter table public.duo_sessions enable row level security;
+
+create policy "Duo create"  on public.duo_sessions for insert with check (true);
+create policy "Duo read"    on public.duo_sessions for select using (true);
+create policy "Duo update"  on public.duo_sessions for update using (true) with check (true);
+```
+
+Old sessions are never listed by the app; prune them with a scheduled job if the free-plan row limit matters
+(`delete from public.duo_sessions where updated_at < now() - interval '30 days';`).
+
+> **Privacy caveat:** without auth, a `select` policy of `true` means anyone holding the anon key could read rows
+> they guess. The app only ever reads the row whose id is in the URL, and ids are random UUIDs, but the photos are
+> not cryptographically protected. If that matters, tighten `Duo select` to an RPC that requires the id, or add
+> Supabase Auth and scope rows to the authenticated user.
 
 ### Asset hosting
 

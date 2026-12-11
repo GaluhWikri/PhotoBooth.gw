@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+  <rect width="400" height="600" fill="#f5f1e8"/>
+  <rect x="16" y="16" width="368" height="568" fill="#fff"/>
+  <g fill="#d6cfc0">
+    <rect x="28" y="28" width="172" height="128"/>
+    <rect x="204" y="28" width="172" height="128"/>
+    <rect x="28" y="160" width="172" height="128"/>
+    <rect x="204" y="160" width="172" height="128"/>
+    <rect x="28" y="292" width="172" height="128"/>
+    <rect x="204" y="292" width="172" height="128"/>
+    <rect x="28" y="424" width="172" height="128"/>
+    <rect x="204" y="424" width="172" height="128"/>
+  </g>
+  <rect x="200" y="28" width="4" height="524" fill="#f5f1e8"/>
+  <text x="200" y="580" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="22" fill="#8d8577">G.STUDIO</text>
+</svg>

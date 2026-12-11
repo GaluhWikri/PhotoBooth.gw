@@ -26,7 +26,7 @@ interface Photo {
 
 // Properti yang diterima oleh komponen ini
 interface PhotoStripProps {
-  photos: Photo[];
+  photos: Array<Photo | undefined>;
   layout: LayoutConfig;
   background: string;
   onDeletePhoto: (id: string) => void;
@@ -36,13 +36,15 @@ interface PhotoStripProps {
   readonly?: boolean;
   photoShape?: PhotoShape;
   textColor?: string;
+  /** Slot milik partner yang tidak boleh dihapus (layout Duo Split). */
+  lock?: { head?: number; tail?: number };
 }
 
 export interface PhotoStripHandle {
   download: () => void;
 }
 
-const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layout, background, onDeletePhoto, stickers, onUpdateSticker, onDeleteSticker, readonly = false, photoShape = 'rect', textColor = '#ffffff' }, ref) => {
+const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layout, background, onDeletePhoto, stickers, onUpdateSticker, onDeleteSticker, readonly = false, photoShape = 'rect', textColor = '#ffffff', lock }, ref) => {
   const stripRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const [activeStickerId, setActiveStickerId] = useState<string | null>(null);
@@ -57,7 +59,8 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
   // --- FUNGSI UNDUH FINAL: MENGUKUR PRATINJAU & MENGGAMBAR ULANG ---
   const downloadPhotoStrip = async () => {
     const previewElement = stripRef.current;
-    if (!previewElement || photos.length < layout.photoCount) {
+    const filledCount = photos.filter(Boolean).length;
+    if (!previewElement || filledCount < layout.photoCount) {
       alert(`Harap ambil ${layout.photoCount} foto terlebih dahulu.`);
       return;
     }
@@ -192,15 +195,16 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
         }
 
         // Apply filter if available
-        if (photos[i] && photos[i].filter) {
-          ctx.filter = photos[i].filter;
+        const currentPhoto = photos[i];
+        if (currentPhoto?.filter) {
+          ctx.filter = currentPhoto.filter;
         }
 
         // Meniru efek 'object-fit: cover' dan 'transform: scaleX(-1)'
         // IMPORTANT: The context flip must happen around the image center or handled carefully
         // Standard approach: Translate to center of slot, scale -1 1, draw image centered
 
-        if (photos[i] && photos[i].isMirrored !== false) {
+        if (currentPhoto && currentPhoto.isMirrored !== false) {
           ctx.translate(x + w / 2, y + h / 2);
           ctx.scale(-1, 1);
         } else {
@@ -319,6 +323,8 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
       case 'strip-4': return 'grid-cols-1 grid-rows-4';
       case 'grid-4': return 'grid-cols-2 grid-rows-2';
       case 'grid-6': return 'grid-cols-2 grid-rows-3';
+      // 2 kolom x 4 baris, diisi per kolom: 4 foto host lalu 4 foto partner.
+      case 'duo-4': return 'grid-cols-2 grid-rows-4 grid-flow-col';
       default: return 'grid-cols-1';
     }
   };
@@ -342,18 +348,23 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
       >
         <div className="z-0 h-full flex flex-col">
           {/* Main Photo Grid */}
-          <div className={`p-4 grid gap-2 flex-grow min-h-0 ${getGridStyle()}`}>
-            {Array.from({ length: layout.photoCount }).map((_, index) => (
-              <div key={photos[index]?.id || index} className="relative w-full h-full overflow-hidden">
-                {photos[index] ? (
+          <div className={`grid flex-grow min-h-0 ${layout.type === 'duo-4' ? 'p-3 gap-x-[2px] gap-y-1' : 'p-4 gap-2'} ${getGridStyle()}`}>
+            {Array.from({ length: layout.photoCount }).map((_, index) => {
+              const photo = photos[index];
+              const locked = lock
+                ? index < (lock.head ?? 0) || index >= layout.photoCount - (lock.tail ?? 0)
+                : false;
+              return (
+              <div key={photo?.id || index} className="relative w-full h-full overflow-hidden">
+                {photo ? (
                   <>
                     <img
-                      src={photos[index].dataUrl}
+                      src={photo.dataUrl}
                       alt={`Photo ${index + 1}`}
                       className="w-full h-full object-cover border-2 border-white/20 shadow-sm photo-image"
                       style={{
-                        transform: photos[index].isMirrored !== false ? 'scaleX(-1)' : 'none',
-                        filter: photos[index].filter,
+                        transform: photo.isMirrored !== false ? 'scaleX(-1)' : 'none',
+                        filter: photo.filter,
                         borderRadius: photoShape === 'rounded' ? '1rem' : photoShape === 'circle' ? '50%' : '0',
                         // Fix: Removed clipPath for heart because 'path()' is absolute coordinates (px) and doesn't scale.
                         // Using maskImage alone works for responsive elements.
@@ -369,8 +380,8 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
                         WebkitMaskRepeat: 'no-repeat'
                       }} // Mirroring and Filter
                     />
-                    {!readonly && (
-                      <button onClick={() => onDeletePhoto(photos[index].id)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-red-500 transition-colors z-10"><X className="w-3 h-3" /></button>
+                    {!readonly && !locked && (
+                      <button onClick={() => onDeletePhoto(photo.id)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-red-500 transition-colors z-10"><X className="w-3 h-3" /></button>
                     )}
                   </>
                 ) : (
@@ -379,7 +390,8 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Footer Text */}
