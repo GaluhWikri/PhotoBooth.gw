@@ -25,7 +25,7 @@ export const DUO_LAYOUT: LayoutConfig = {
     aspectRatio: 2 / 3, // 4x6
     cssClass: 'duo-4',
     // Thumbnail dari Supabase Storage (bucket publik LayoutType/spotlight).
-    previewImage: `${STORAGE}/LayoutType/spotlight/type%205.png`
+    previewImage: `${STORAGE}/LayoutType/spotlight/type%20duo.png`
 };
 
 export const DEFAULT_LAYOUTS: LayoutConfig[] = [
