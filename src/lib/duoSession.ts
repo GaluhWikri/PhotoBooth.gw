@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient';
 import { pathFor } from './router';
-import type { PhotoShape } from '../components/PhotoStrip';
+import type { PhotoShape, StickerObject } from '../components/PhotoStrip';
 
 // Jumlah foto per kolom pada layout Duo Split (2 kolom x 4 pose).
 export const DUO_SLOTS = 4;
@@ -25,6 +25,7 @@ export interface DuoSession {
   hostPhotos: string[];
   guestPhotos: string[];
   style: DuoStyle;
+  stickers: StickerObject[];
 }
 
 const DEFAULT_STYLE: DuoStyle = {
@@ -42,6 +43,27 @@ const readPhotos = (value: unknown): string[] =>
 const readString = (value: unknown, fallback: string): string =>
   typeof value === 'string' && value.length > 0 ? value : fallback;
 
+const isSticker = (value: unknown): value is StickerObject => {
+  if (!value || typeof value !== 'object') return false;
+  const sticker = value as Record<string, unknown>;
+  return (
+    typeof sticker.id === 'string' &&
+    typeof sticker.src === 'string' &&
+    typeof sticker.x === 'number' &&
+    typeof sticker.y === 'number' &&
+    typeof sticker.scale === 'number' &&
+    typeof sticker.rotation === 'number'
+  );
+};
+
+const readStickers = (value: unknown): StickerObject[] =>
+  Array.isArray(value)
+    ? value.filter(isSticker).map(({ id, src, x, y, scale, rotation }) => ({ id, src, x, y, scale, rotation }))
+    : [];
+
+/** Perubahan parsial dari realtime; kolom yang tidak ikut dikirim dibiarkan apa adanya. */
+export type DuoSessionPatch = Partial<DuoSession>;
+
 const toSession = (row: Record<string, unknown>): DuoSession => ({
   hostPhotos: readPhotos(row.host_photos),
   guestPhotos: readPhotos(row.guest_photos),
@@ -50,7 +72,23 @@ const toSession = (row: Record<string, unknown>): DuoSession => ({
     textColor: readString(row.text_color, DEFAULT_STYLE.textColor),
     photoShape: isPhotoShape(row.photo_shape) ? row.photo_shape : DEFAULT_STYLE.photoShape,
   },
+  stickers: readStickers(row.stickers),
 });
+
+const toSessionPatch = (row: Record<string, unknown>): DuoSessionPatch => {
+  const patch: DuoSessionPatch = {};
+  if ('host_photos' in row) patch.hostPhotos = readPhotos(row.host_photos);
+  if ('guest_photos' in row) patch.guestPhotos = readPhotos(row.guest_photos);
+  if ('stickers' in row) patch.stickers = readStickers(row.stickers);
+  if ('background' in row || 'text_color' in row || 'photo_shape' in row) {
+    patch.style = {
+      background: readString(row.background, DEFAULT_STYLE.background),
+      textColor: readString(row.text_color, DEFAULT_STYLE.textColor),
+      photoShape: isPhotoShape(row.photo_shape) ? row.photo_shape : DEFAULT_STYLE.photoShape,
+    };
+  }
+  return patch;
+};
 
 const styleColumns = (style: DuoStyle) => ({
   background: style.background,
@@ -90,12 +128,17 @@ export const compressPhotoDataUrl = async (photo: DuoPhotoInput): Promise<string
   return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 };
 
-export const createDuoSession = async (hostPhotos: DuoPhotoInput[], style: DuoStyle): Promise<string> => {
+export const createDuoSession = async (
+  hostPhotos: DuoPhotoInput[],
+  style: DuoStyle,
+  stickers: StickerObject[] = [],
+): Promise<string> => {
   const { data, error } = await supabase
     .from(TABLE)
     .insert({
       host_photos: await Promise.all(hostPhotos.map(compressPhotoDataUrl)),
       ...styleColumns(style),
+      stickers,
     })
     .select('id')
     .single();
@@ -131,15 +174,65 @@ export const updateDuoStyle = async (sessionId: string, style: DuoStyle): Promis
   if (error) throw new Error(error.message);
 };
 
+export const updateDuoStickers = async (sessionId: string, stickers: StickerObject[]): Promise<void> => {
+  const { error } = await supabase
+    .from(TABLE)
+    .update({ stickers, updated_at: new Date().toISOString() })
+    .eq('id', sessionId);
+  if (error) throw new Error(error.message);
+};
+
+/**
+ * Realtime UPDATE untuk satu sesi. Callback menerima patch kolom yang berubah,
+ * jadi penerima link melihat background/stiker baru tanpa menekan refresh.
+ * Mengembalikan fungsi berhenti berlangganan.
+ */
+export const subscribeDuoSession = (
+  sessionId: string,
+  onChange: (patch: DuoSessionPatch) => void,
+  onStatus?: (status: string) => void,
+): (() => void) => {
+  const channel = supabase
+    .channel(`duo-session-${sessionId}`)
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: TABLE, filter: `id=eq.${sessionId}` },
+      (payload) => {
+        const row = payload.new as Record<string, unknown> | null;
+        if (row && typeof row === 'object') onChange(toSessionPatch(row));
+      },
+    )
+    .subscribe((status) => onStatus?.(status));
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+};
+
 export const fetchDuoSession = async (sessionId: string): Promise<DuoSession | null> => {
   const { data, error } = await supabase
     .from(TABLE)
-    .select('host_photos, guest_photos, background, text_color, photo_shape')
+    .select('host_photos, guest_photos, background, text_color, photo_shape, stickers')
     .eq('id', sessionId)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
   return data ? toSession(data as Record<string, unknown>) : null;
+};
+
+/**
+ * Data yang dilihat penerima link: kolom host, gaya, dan stiker — tanpa kolom guest,
+ * supaya refresh/polling tidak mengunduh ulang 4 foto milik penerima sendiri.
+ */
+export const fetchDuoHostView = async (sessionId: string): Promise<DuoSessionPatch | null> => {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('host_photos, background, text_color, photo_shape, stickers')
+    .eq('id', sessionId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data ? toSessionPatch(data as Record<string, unknown>) : null;
 };
 
 /** Polling host hanya butuh kolom partner (bukan 4 foto host yang sudah dimiliki). */

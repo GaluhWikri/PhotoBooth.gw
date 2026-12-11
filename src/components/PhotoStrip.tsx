@@ -36,6 +36,8 @@ interface PhotoStripProps {
   readonly?: boolean;
   photoShape?: PhotoShape;
   textColor?: string;
+  /** Stiker hanya ditampilkan (posisi terkunci) — dipakai halaman penerima link Duo. */
+  stickersInteractive?: boolean;
   /** Slot milik partner yang tidak boleh dihapus (layout Duo Split). */
   lock?: { head?: number; tail?: number };
 }
@@ -46,7 +48,7 @@ export interface PhotoStripHandle {
   toDataUrl: () => Promise<string | null>;
 }
 
-const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layout, background, onDeletePhoto, stickers, onUpdateSticker, onDeleteSticker, readonly = false, photoShape = 'rect', textColor = '#ffffff', lock }, ref) => {
+const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layout, background, onDeletePhoto, stickers, onUpdateSticker, onDeleteSticker, readonly = false, photoShape = 'rect', textColor = '#ffffff', stickersInteractive = true, lock }, ref) => {
   const stripRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const [activeStickerId, setActiveStickerId] = useState<string | null>(null);
@@ -422,89 +424,100 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
         </div>
 
         {/* Stickers Overlay */}
-        {!readonly && (
+        {stickers.length > 0 && (
           <div className="absolute top-0 left-0 w-full h-full z-10 pointer-events-none">
-            {stickers.map(sticker => (
-              <Draggable
-                key={sticker.id}
-                position={{ x: sticker.x, y: sticker.y }}
-                onStart={(_, data) => {
-                  setDragStart({ x: data.x, y: data.y });
-                  setActiveStickerId(sticker.id);
-                }}
-                onStop={(_, data) => {
-                  onUpdateSticker(sticker.id, { x: data.x, y: data.y });
+            {stickers.map(sticker =>
+              stickersInteractive && !readonly ? (
+                <Draggable
+                  key={sticker.id}
+                  position={{ x: sticker.x, y: sticker.y }}
+                  onStart={(_, data) => {
+                    setDragStart({ x: data.x, y: data.y });
+                    setActiveStickerId(sticker.id);
+                  }}
+                  onStop={(_, data) => {
+                    onUpdateSticker(sticker.id, { x: data.x, y: data.y });
 
-                  // Jangan toggle jika user sedang klik tombol kontrol
-                  if (isClickingControl) {
-                    setIsClickingControl(false);
-                    return;
-                  }
-
-                  // Deteksi jika tidak ada pergerakan (click/tap)
-                  if (dragStart && Math.abs(data.x - dragStart.x) < 5 && Math.abs(data.y - dragStart.y) < 5) {
-                    // Ini adalah click/tap, bukan drag
-                    if (activeStickerId === sticker.id && showControls) {
-                      setShowControls(false); // Hide controls
-                      setActiveStickerId(null); // Deselect sticker (hilangkan border)
-                    } else {
-                      setShowControls(true); // Show controls
+                    // Jangan toggle jika user sedang klik tombol kontrol
+                    if (isClickingControl) {
+                      setIsClickingControl(false);
+                      return;
                     }
-                  } else {
-                    // Ini adalah drag, tampilkan controls
-                    setShowControls(true);
-                  }
-                  setDragStart(null);
-                }}
-                bounds="parent"
-              >
-                <div
-                  id={sticker.id}
-                  className={`absolute py-0.5 px-0 border-2 ${activeStickerId === sticker.id ? 'border-blue-500 border-dashed' : 'border-transparent'} pointer-events-auto`}
-                  onClick={(e) => e.stopPropagation()}
+
+                    // Deteksi jika tidak ada pergerakan (click/tap)
+                    if (dragStart && Math.abs(data.x - dragStart.x) < 5 && Math.abs(data.y - dragStart.y) < 5) {
+                      // Ini adalah click/tap, bukan drag
+                      if (activeStickerId === sticker.id && showControls) {
+                        setShowControls(false); // Hide controls
+                        setActiveStickerId(null); // Deselect sticker (hilangkan border)
+                      } else {
+                        setShowControls(true); // Show controls
+                      }
+                    } else {
+                      // Ini adalah drag, tampilkan controls
+                      setShowControls(true);
+                    }
+                    setDragStart(null);
+                  }}
+                  bounds="parent"
                 >
+                  <div
+                    id={sticker.id}
+                    className={`absolute py-0.5 px-0 border-2 ${activeStickerId === sticker.id ? 'border-blue-500 border-dashed' : 'border-transparent'} pointer-events-auto`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <img
+                      src={sticker.src}
+                      alt="sticker"
+                      className="pointer-events-none"
+                      width={80 * sticker.scale}
+                      style={{ transform: `rotate(${sticker.rotation}deg)` }}
+                    />
+                    {activeStickerId === sticker.id && showControls && (
+                      <div
+                        className="absolute -top-10 left-1/2 -translate-x-1/2 bg-white rounded-full shadow-lg flex gap-1 p-1 z-20"
+                        onMouseDown={(e) => { e.stopPropagation(); setIsClickingControl(true); }}
+                        onTouchStart={(e) => { e.stopPropagation(); setIsClickingControl(true); }}
+                      >
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onUpdateSticker(sticker.id, { scale: sticker.scale * 1.1 }); }}
+                          className="p-1.5 hover:bg-gray-200 rounded-full touch-manipulation active:bg-gray-300"
+                        >
+                          <ZoomIn size={16} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onUpdateSticker(sticker.id, { scale: Math.max(0.3, sticker.scale * 0.9) }); }}
+                          className="p-1.5 hover:bg-gray-200 rounded-full touch-manipulation active:bg-gray-300"
+                        >
+                          <ZoomOut size={16} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onUpdateSticker(sticker.id, { rotation: sticker.rotation + 15 }); }}
+                          className="p-1.5 hover:bg-gray-200 rounded-full touch-manipulation active:bg-gray-300"
+                        >
+                          <RefreshCw size={16} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onDeleteSticker(sticker.id); }}
+                          className="p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 touch-manipulation active:bg-red-700"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </Draggable>
+              ) : (
+                <div key={sticker.id} className="absolute" style={{ left: sticker.x, top: sticker.y }}>
                   <img
                     src={sticker.src}
                     alt="sticker"
-                    className="pointer-events-none"
                     width={80 * sticker.scale}
                     style={{ transform: `rotate(${sticker.rotation}deg)` }}
                   />
-                  {activeStickerId === sticker.id && showControls && (
-                    <div
-                      className="absolute -top-10 left-1/2 -translate-x-1/2 bg-white rounded-full shadow-lg flex gap-1 p-1 z-20"
-                      onMouseDown={(e) => { e.stopPropagation(); setIsClickingControl(true); }}
-                      onTouchStart={(e) => { e.stopPropagation(); setIsClickingControl(true); }}
-                    >
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onUpdateSticker(sticker.id, { scale: sticker.scale * 1.1 }); }}
-                        className="p-1.5 hover:bg-gray-200 rounded-full touch-manipulation active:bg-gray-300"
-                      >
-                        <ZoomIn size={16} />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onUpdateSticker(sticker.id, { scale: Math.max(0.3, sticker.scale * 0.9) }); }}
-                        className="p-1.5 hover:bg-gray-200 rounded-full touch-manipulation active:bg-gray-300"
-                      >
-                        <ZoomOut size={16} />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onUpdateSticker(sticker.id, { rotation: sticker.rotation + 15 }); }}
-                        className="p-1.5 hover:bg-gray-200 rounded-full touch-manipulation active:bg-gray-300"
-                      >
-                        <RefreshCw size={16} />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onDeleteSticker(sticker.id); }}
-                        className="p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 touch-manipulation active:bg-red-700"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  )}
                 </div>
-              </Draggable>
-            ))}
+              ),
+            )}
           </div>
         )}
       </div>

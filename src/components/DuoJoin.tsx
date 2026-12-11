@@ -1,12 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Camera, Download, ImageIcon, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import CameraComponent from './Camera';
 import Navbar from './Navbar';
 import AmbientBackground from './AmbientBackground';
-import PhotoStrip, { PhotoStripHandle, PhotoShape } from './PhotoStrip';
+import PhotoStrip, { PhotoStripHandle, PhotoShape, StickerObject } from './PhotoStrip';
 import { DUO_LAYOUT } from '../lib/layouts';
 import { navigate } from '../lib/router';
-import { DUO_SLOTS, buildDuoShareUrl, fetchDuoSession, updateDuoColumn, type DuoStyle } from '../lib/duoSession';
+import {
+  DUO_SLOTS,
+  buildDuoShareUrl,
+  fetchDuoHostView,
+  fetchDuoSession,
+  subscribeDuoSession,
+  updateDuoColumn,
+  type DuoSessionPatch,
+  type DuoStyle,
+} from '../lib/duoSession';
 
 interface Photo {
   id: string;
@@ -39,11 +48,15 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
   const [hostPhotos, setHostPhotos] = useState<Photo[]>([]);
   const [guestPhotos, setGuestPhotos] = useState<Photo[]>([]);
   const [style, setStyle] = useState<DuoStyle>(FALLBACK_STYLE);
+  const [stickers, setStickers] = useState<StickerObject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<'connecting' | 'live' | 'offline'>('connecting');
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const stripRef = useRef<PhotoStripHandle>(null);
 
   const [reloadKey, setReloadKey] = useState(0);
@@ -65,6 +78,8 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
         setHostPhotos(session.hostPhotos.map((url, index) => toStoredPhoto(url, 'host', index)));
         setGuestPhotos(session.guestPhotos.map((url, index) => toStoredPhoto(url, 'guest', index)));
         setStyle(session.style);
+        setStickers(session.stickers);
+        setLastSyncedAt(Date.now());
       } catch (err) {
         if (cancelled) return;
         if (attempt === 0) {
@@ -83,6 +98,60 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
       cancelled = true;
     };
   }, [sessionId, reloadKey]);
+
+  // Perubahan dari pembuat link (background, stiker, kolom 1) masuk lewat realtime.
+  // Kolom guest tidak pernah ditimpa supaya foto yang sedang diambil penerima tidak hilang.
+  const applyRemote = useCallback((patch: DuoSessionPatch) => {
+    if (patch.hostPhotos) {
+      setHostPhotos(patch.hostPhotos.map((url, index) => toStoredPhoto(url, 'host', index)));
+    }
+    if (patch.style) setStyle(patch.style);
+    if (patch.stickers) setStickers(patch.stickers);
+    setLastSyncedAt(Date.now());
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeDuoSession(sessionId, applyRemote, (status) => {
+      if (status === 'SUBSCRIBED') setLiveStatus('live');
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setLiveStatus('offline');
+      else setLiveStatus('connecting');
+    });
+    return unsubscribe;
+  }, [sessionId, applyRemote]);
+
+  // Jaring pengaman bila websocket diblokir jaringan: polling ringan hanya saat realtime putus.
+  useEffect(() => {
+    if (liveStatus !== 'offline') return;
+    let cancelled = false;
+    const interval = setInterval(() => {
+      fetchDuoHostView(sessionId)
+        .then((view) => {
+          if (!cancelled && view) applyRemote(view);
+        })
+        .catch((err) => console.error('Duo refresh polling failed:', err));
+    }, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [liveStatus, sessionId, applyRemote]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    setError(null);
+    try {
+      const view = await fetchDuoHostView(sessionId);
+      if (!view) {
+        setError('Link Duo tidak ditemukan. Mungkin sudah kedaluwarsa atau dihapus.');
+        return;
+      }
+      applyRemote(view);
+    } catch (err) {
+      setError(err instanceof Error ? `Gagal memuat perubahan: ${err.message}` : 'Gagal memuat perubahan.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const stripPhotos = Array.from({ length: DUO_LAYOUT.photoCount }, (_, index) =>
     index < DUO_SLOTS ? hostPhotos[index] : guestPhotos[index - DUO_SLOTS]);
@@ -173,7 +242,8 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                   layout={DUO_LAYOUT}
                   background={style.background}
                   onDeletePhoto={() => undefined}
-                  stickers={[]}
+                  stickers={stickers}
+                  stickersInteractive={false}
                   onUpdateSticker={() => undefined}
                   onDeleteSticker={() => undefined}
                   photoShape={style.photoShape}
@@ -206,9 +276,47 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
           {/* Controls */}
           <div className="lg:col-span-7 order-2 space-y-6">
             <div>
-              <h2 className="text-3xl font-serif text-stone-800 text-center lg:text-left mb-2">Isi Kolom 2</h2>
-              <p className="text-stone-600 text-center lg:text-left mb-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <h2 className="text-3xl font-serif text-stone-800 text-center lg:text-left">Isi Kolom 2</h2>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold ${
+                      liveStatus === 'live'
+                        ? 'bg-green-50 border-green-200 text-green-700'
+                        : liveStatus === 'offline'
+                          ? 'bg-amber-50 border-amber-200 text-amber-700'
+                          : 'bg-white border-stone-200 text-stone-500'
+                    }`}
+                  >
+                    <span className="relative flex h-2 w-2">
+                      {liveStatus === 'live' && (
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                      )}
+                      <span
+                        className={`relative inline-flex rounded-full h-2 w-2 ${
+                          liveStatus === 'live' ? 'bg-green-500' : liveStatus === 'offline' ? 'bg-amber-500' : 'bg-stone-400'
+                        }`}
+                      />
+                    </span>
+                    {liveStatus === 'live' ? 'Live' : liveStatus === 'offline' ? 'Realtime terputus' : 'Menyambung...'}
+                  </span>
+                  <button
+                    onClick={handleRefresh}
+                    disabled={isRefreshing}
+                    title="Ambil background, stiker, dan foto terbaru dari pembuat link"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-stone-200 text-stone-700 text-sm font-semibold shadow-sm hover:bg-stone-50 hover:border-stone-300 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                    {isRefreshing ? 'Memuat...' : 'Refresh'}
+                  </button>
+                </div>
+              </div>
+              <p className="text-stone-600 text-center lg:text-left mb-2">
                 Ambil {DUO_SLOTS} foto, lalu strip gabungan langsung jadi.
+              </p>
+              <p className="text-xs text-stone-500 text-center lg:text-left mb-8">
+                Background, stiker, dan foto kolom 1 dari pembuat link diperbarui otomatis.
+                {lastSyncedAt && ` Terakhir sinkron ${new Date(lastSyncedAt).toLocaleTimeString('id-ID')}.`}
               </p>
             </div>
 

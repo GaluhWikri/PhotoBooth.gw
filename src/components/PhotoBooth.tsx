@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Camera, Upload, Sticker, Download, X, ImageIcon, ArrowLeft, Share2, Copy, Check, Users, Loader2, Link2, Sparkles } from 'lucide-react';
 import CameraComponent from './Camera';
 import PhotoStrip, { StickerObject, PhotoStripHandle, PhotoShape } from './PhotoStrip';
@@ -21,7 +21,9 @@ import {
   buildDuoShareUrl,
   createDuoSession,
   fetchDuoGuestColumn,
+  subscribeDuoSession,
   updateDuoColumn,
+  updateDuoStickers,
   updateDuoStyle,
 } from '../lib/duoSession';
 
@@ -66,6 +68,7 @@ const BoothContent: React.FC<{
   const [duoBusy, setDuoBusy] = useState(false);
   const [duoCopied, setDuoCopied] = useState(false);
   const [duoError, setDuoError] = useState<string | null>(null);
+  const [duoLive, setDuoLive] = useState<'connecting' | 'live' | 'offline'>('connecting');
   const duoReady = isDuo && partnerPhotos.length >= DUO_SLOTS;
   // Kolom 1 = host (0-3), kolom 2 = partner (4-7); slot kosong tetap undefined.
   const stripPhotos = isDuo
@@ -217,6 +220,7 @@ const BoothContent: React.FC<{
       const id = await createDuoSession(
         photos.map((photo) => ({ dataUrl: photo.dataUrl, filter: photo.filter, isMirrored: photo.isMirrored })),
         { background, textColor, photoShape },
+        activeStickers,
       );
       setDuoSessionId(id);
       setDuoShareUrl(buildDuoShareUrl(id));
@@ -245,42 +249,54 @@ const BoothContent: React.FC<{
     });
   }, [duoSessionId, background, textColor, photoShape]);
 
-  // Polling: begitu partner mengirim 4 fotonya, kolom 2 langsung terisi.
-  // Hanya kolom partner yang diambil ulang, dan polling berhenti saat sudah lengkap.
+  // Hanya kolom partner yang dipasang; perubahan gaya/stiker milik host sendiri tidak perlu dipantulkan.
+  const applyGuestPhotos = useCallback((urls: string[]) => {
+    setPartnerPhotos((prev) => {
+      if (prev.length === urls.length && prev.every((photo, index) => photo.dataUrl === urls[index])) {
+        return prev;
+      }
+      return urls.map((url, index) => toStoredPhoto(url, 'partner', index));
+    });
+  }, []);
+
+  // Realtime dua arah: begitu partner menyimpan 4 fotonya, kolom 2 terisi tanpa menunggu polling.
+  useEffect(() => {
+    setDuoLive('connecting');
+    if (!duoSessionId) return;
+    const unsubscribe = subscribeDuoSession(duoSessionId, (patch) => {
+      if (patch.guestPhotos) applyGuestPhotos(patch.guestPhotos);
+    }, (status) => {
+      if (status === 'SUBSCRIBED') setDuoLive('live');
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setDuoLive('offline');
+      else setDuoLive('connecting');
+    });
+    return unsubscribe;
+  }, [duoSessionId, applyGuestPhotos]);
+
+  // Tarik sekali saat link dibuat, lalu jaring pengaman polling hanya bila realtime putus.
   useEffect(() => {
     if (!duoSessionId) return;
     let cancelled = false;
-    let interval: ReturnType<typeof setInterval> | undefined;
-
     const sync = async () => {
       try {
         const guestPhotos = await fetchDuoGuestColumn(duoSessionId);
-        if (cancelled) return;
-        setPartnerPhotos((prev) => {
-          if (
-            prev.length === guestPhotos.length &&
-            prev.every((photo, index) => photo.dataUrl === guestPhotos[index])
-          ) {
-            return prev;
-          }
-          return guestPhotos.map((url, index) => toStoredPhoto(url, 'partner', index));
-        });
-        if (guestPhotos.length >= DUO_SLOTS && interval) {
-          clearInterval(interval);
-          interval = undefined;
-        }
+        if (!cancelled) applyGuestPhotos(guestPhotos);
       } catch (err) {
         console.error('Duo session sync failed:', err);
       }
     };
-
-    sync();
-    interval = setInterval(sync, 5000);
+    void sync();
+    if (duoLive !== 'offline') {
+      return () => {
+        cancelled = true;
+      };
+    }
+    const interval = setInterval(sync, 15000);
     return () => {
       cancelled = true;
-      if (interval) clearInterval(interval);
+      clearInterval(interval);
     };
-  }, [duoSessionId]);
+  }, [duoSessionId, duoLive, applyGuestPhotos]);
 
   // Foto kolom 1 yang diubah setelah link dibuat ikut diperbarui di server.
   useEffect(() => {
@@ -294,6 +310,17 @@ const BoothContent: React.FC<{
     }, 800);
     return () => clearTimeout(timeout);
   }, [duoSessionId, photos]);
+
+  // Stiker yang ditambah/digeser/dihapus host ikut tersimpan supaya penerima link melihatnya.
+  useEffect(() => {
+    if (!duoSessionId) return;
+    const timeout = setTimeout(() => {
+      updateDuoStickers(duoSessionId, activeStickers).catch((err) =>
+        console.error('Duo sticker sync failed:', err),
+      );
+    }, 800);
+    return () => clearTimeout(timeout);
+  }, [duoSessionId, activeStickers]);
 
   return (
     <div className="relative min-h-screen bg-[#F0F7FF] pb-10">
@@ -406,8 +433,26 @@ const BoothContent: React.FC<{
             {/* Duo Split: share link untuk kolom 2 */}
             {isDuo && (
               <div className="bg-white/70 border border-blue-100 rounded-3xl p-6 space-y-4">
-                <h3 className="text-lg font-semibold text-stone-800 flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-stone-800 flex flex-wrap items-center gap-2">
                   <Users className="w-5 h-5 text-blue-500" /> Duo Split
+                  {duoShareUrl && (
+                    <span
+                      className={`ml-auto inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold ${
+                        duoLive === 'live'
+                          ? 'bg-green-50 border-green-200 text-green-700'
+                          : duoLive === 'offline'
+                            ? 'bg-amber-50 border-amber-200 text-amber-700'
+                            : 'bg-white border-stone-200 text-stone-500'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex rounded-full h-2 w-2 ${
+                          duoLive === 'live' ? 'bg-green-500' : duoLive === 'offline' ? 'bg-amber-500' : 'bg-stone-400'
+                        }`}
+                      />
+                      {duoLive === 'live' ? 'Live' : duoLive === 'offline' ? 'Realtime terputus' : 'Menyambung...'}
+                    </span>
+                  )}
                 </h3>
                 <p className="text-sm text-stone-600">
                   Kolom 1 = fotomu. Bagikan link di bawah supaya orang lain mengisi kolom 2 dengan {DUO_SLOTS} fotonya.

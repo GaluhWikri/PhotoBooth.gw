@@ -172,7 +172,7 @@ The demo runs on Vercel. Camera access requires **HTTPS** (or `localhost`) — t
 - **Preview === output.** Shape masks (rounded, heart) are implemented identically in CSS and in canvas paths so what you see is what you download.
 - **Content lives in the database.** Layouts, stickers, and paper backgrounds are fetched from Supabase, so non-developers can extend the library at runtime. Bundled layouts (`DEFAULT_LAYOUTS`) are merged in, so a layout that only exists in code (Duo Split) still shows up before the table is seeded.
 - **Strip gallery in IndexedDB.** Finished strips (`/result/:stripId`) are stored as full-resolution JPEGs in IndexedDB (8 most recent), not localStorage — a single 2×6 strip is ~630 KB and localStorage caps at ~5 MB.
-- **Duo Split hand-off.** Column 1 is captured locally, the strip is inserted into `duo_sessions`, and the share URL `/duo/<id>` lets a second person fill column 2; the host polls the row every 5 s and renders the combined 2×4 strip. Old `?duo=<id>` links still work and are rewritten to the path form.
+- **Duo Split hand-off.** Column 1 is captured locally, the strip is inserted into `duo_sessions`, and the share URL `/duo/<id>` lets a second person fill column 2. Both pages subscribe to `postgres_changes` on that row: the guest sees the host's background/sticker/column-1 edits live, the host sees the guest's column appear live, and each page shows a `Live` / `Realtime terputus` badge. A manual **Refresh** button on the guest page re-fetches the host view; when the websocket is blocked, both pages fall back to 15 s polling. Guest photos are never overwritten by a remote patch. Old `?duo=<id>` links still work and are rewritten to the path form.
 
 **Routes**
 
@@ -295,6 +295,7 @@ strip survives the hand-off without a storage bucket.
 | `background` | `text` | Strip background color or image URL |
 | `text_color` | `text` | Caption color |
 | `photo_shape` | `text` | `rect`, `rounded`, `circle`, or `heart` |
+| `stickers` | `jsonb` | Host stickers `[{id, src, x, y, scale, rotation}]`, rendered locked on the guest page |
 | `created_at` | `timestamptz` | `default now()` |
 | `updated_at` | `timestamptz` | Touched on every write |
 
@@ -306,6 +307,7 @@ create table public.duo_sessions (
   background text not null default '#a59983ff',
   text_color text not null default '#ffffff',
   photo_shape text not null default 'rect',
+  stickers jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -334,6 +336,9 @@ alter table public.duo_sessions enable row level security;
 create policy "Duo create"  on public.duo_sessions for insert with check (true);
 create policy "Duo read"    on public.duo_sessions for select using (true);
 create policy "Duo update"  on public.duo_sessions for update using (true) with check (true);
+
+-- Realtime UPDATE (background, stickers, column 1) for the guest page.
+alter publication supabase_realtime add table public.duo_sessions;
 ```
 
 Old sessions are never listed by the app; prune them with a scheduled job if the free-plan row limit matters
