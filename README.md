@@ -282,26 +282,46 @@ Store sticker, paper, and preview images in a **public Supabase Storage bucket**
 CORS-permissive headers). Cross-origin images must be fetchable with CORS enabled, otherwise the canvas export
 will fail with a *tainted canvas* error.
 
-### Keep-alive workflow
+### Keep-alive (free plan does not pause)
 
-`.github/workflows/keep-alive.yml` runs **daily at 03:17 UTC** and hits two endpoints on the Supabase project:
+Supabase pauses **Free plan** projects that receive too little *database* activity over a 7-day window
+([docs](https://supabase.com/docs/guides/platform/free-project-pausing)). Reads through the API count; the
+`/auth/v1/health` endpoint does **not**, because it never touches the database. A single ping per day sits right on
+the documented "a few requests per day" bar, which is why a short outage is enough to lose the week.
 
-1. `GET /rest/v1/layouts?select=*&limit=1` — a real PostgREST query (database activity, the strongest signal).
-2. `GET /auth/v1/health` — schema-independent liveness check.
+`npm run keepalive` runs three real PostgREST queries (`layouts`, `stickers`, `paper`) with 3 attempts each and exits
+non-zero when none of them reach the database — a red run therefore means *the project is paused*, not a flaky cron.
 
-Each endpoint is retried with backoff, so a transient 5xx does not fail the run. Supabase pauses free projects after
-7 days without activity, so a daily ping leaves a 6-day margin for GitHub cron delays.
-
-The workflow works out of the box: it falls back to the public project URL and publishable key that already ship
-inside the Vite bundle. To point it at a different project, set these repository secrets under
-**Settings → Secrets and variables → Actions** (they override the fallback):
+`.github/workflows/keep-alive.yml` runs that script **every 6 hours** (12 queries/day, 4 runs/day of margin), so a
+dropped or delayed GitHub cron never leaves a 7-day gap. It works out of the box: it falls back to the public project
+URL and publishable key that already ship inside the Vite bundle. To point it at a different project, set these
+repository secrets under **Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
 |---|---|
 | `SUPABASE_URL` | Your project URL |
 | `SUPABASE_ANON_KEY` | Your publishable / anon public key |
 
-Trigger it manually from the **Actions** tab → *Keep Supabase Alive* → *Run workflow*.
+Trigger it manually from the **Actions** tab → *Keep Supabase Alive* → *Run workflow*, or locally with
+`npm run keepalive` (reads `.env`).
+
+**Add a second, non-GitHub pinger.** GitHub cron is delayed and occasionally skipped; a project is only safe if
+activity also comes from outside GitHub. Point any free uptime service at the same query, every 10–30 minutes:
+
+```
+GET https://<project-ref>.supabase.co/rest/v1/layouts?select=id&limit=1
+apikey: <publishable key>
+Authorization: Bearer <publishable key>
+```
+
+- [cron-job.org](https://cron-job.org) — new job, that URL, schedule every 30 min, *Custom headers* = the two
+  headers above; success = HTTP 200.
+- [UptimeRobot](https://uptimerobot.com) — HTTP(s) monitor on the same URL with the same headers, keyword `[`
+  ("alert when keyword does not exist"), interval 5 min. Bonus: you get an email the moment the project stops
+  answering instead of finding out from a broken app.
+
+> The only guaranteed fix is the **Pro plan** — paid projects are never paused for inactivity. Everything above
+> reduces the odds; it cannot make the free plan permanent.
 
 > **Why the heartbeat commit?** GitHub disables `schedule` triggers after 60 days without repository activity.
 > The workflow writes `.github/keep-alive-stamp` and commits it at most once every 30 days, which keeps the
@@ -318,6 +338,7 @@ Trigger it manually from the **Actions** tab → *Keep Supabase Alive* → *Run 
 | `npm run build` | Type-check and produce an optimized production bundle in `dist/` |
 | `npm run preview` | Serve the built `dist/` bundle locally for verification |
 | `npm run lint` | Run ESLint over the whole project |
+| `npm run keepalive` | Query the Supabase tables so the free project is not paused for inactivity |
 
 ---
 
@@ -333,6 +354,8 @@ photobooth/
 │   ├── LayoutType/               # Layout preview thumbnails (type 1–4)
 │   ├── Paper/                    # Bundled fallback paper textures
 │   └── Stickers/                 # Bundled fallback stickers
+├── scripts/
+│   └── keepalive.mjs             # Supabase keep-alive ping (npm run keepalive)
 ├── src/
 │   ├── components/
 │   │   ├── PhotoBooth.tsx        # Page router + booth state container

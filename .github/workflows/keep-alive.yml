@@ -2,12 +2,15 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Daily at 03:17 UTC. Supabase pauses free-tier projects after 7 days without
-    # activity, so a daily ping leaves a 6-day margin for GitHub cron delays.
-    - cron: '17 3 * * *'
+    # Every 6 hours. Supabase pauses Free projects that get too little database
+    # activity over a 7-day window ("a few requests per day" is the documented
+    # bar), so 4 runs x 3 real queries leaves a wide margin for GitHub cron
+    # delays and for the occasional dropped or failing run.
+    - cron: '23 */6 * * *'
   push:
     paths:
       - .github/workflows/keep-alive.yml # run once whenever the ping itself changes
+      - scripts/keepalive.mjs
   workflow_dispatch: # Allows manual triggering from the GitHub Actions tab
 
 permissions:
@@ -19,7 +22,7 @@ concurrency:
 
 jobs:
   ping-supabase:
-    name: Ping Supabase API
+    name: Ping Supabase database
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -50,41 +53,7 @@ jobs:
           git commit -m "chore: keep-alive heartbeat ${now} [skip ci]"
           git push
 
-      - name: Ping REST + Auth endpoints
-        run: |
-          set -euo pipefail
-          url="${SUPABASE_URL%/}"
-          key="$(printf '%s' "$SUPABASE_ANON_KEY" | tr -d '[:space:]')"
-
-          hit() { # hit <label> <path> <attempts>
-            local label="$1" path="$2" attempts="$3" code=""
-            for i in $(seq 1 "$attempts"); do
-              code="$(curl -sS -o /dev/null -w '%{http_code}' -m 30 \
-                "$url$path" \
-                -H "apikey: $key" \
-                -H "Authorization: Bearer $key" || true)"
-              echo "$label attempt $i -> ${code:-no-response}"
-              if [ "$code" = "200" ]; then
-                return 0
-              fi
-              sleep $((i * 15))
-            done
-            echo "::warning title=$label did not return 200::last status ${code:-no-response}"
-            return 1
-          }
-
-          # A real PostgREST query is the strongest "project is active" signal.
-          db_ok=0
-          auth_ok=0
-          hit "REST query (public.layouts)" "/rest/v1/layouts?select=*&limit=1" 3 && db_ok=1
-          # Auth health is schema-independent, so it keeps working after schema changes.
-          hit "Auth health" "/auth/v1/health" 2 && auth_ok=1
-
-          if [ "$db_ok" = 1 ] && [ "$auth_ok" = 1 ]; then
-            echo "Supabase is alive: database query and auth health both returned 200."
-          elif [ "$db_ok" = 1 ] || [ "$auth_ok" = 1 ]; then
-            echo "Supabase responded, but one endpoint did not return 200 — see warnings above."
-          else
-            echo "::error::Supabase did not return 200 on any endpoint."
-            exit 1
-          fi
+      # Real PostgREST queries against the content tables. Auth health alone does
+      # not count as database activity, so it is not used as a liveness signal.
+      - name: Query the database (layouts, stickers, paper)
+        run: node scripts/keepalive.mjs
