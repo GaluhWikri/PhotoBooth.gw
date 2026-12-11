@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, Download, ImageIcon, Loader2, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, Camera, Download, ImageIcon, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import CameraComponent from './Camera';
 import Navbar from './Navbar';
 import PhotoStrip, { PhotoStripHandle, PhotoShape } from './PhotoStrip';
 import { DUO_LAYOUT } from './ChooseLayout';
-import { DUO_SLOTS, fetchDuoSession, updateDuoColumn, type DuoStyle } from '../lib/duoSession';
+import { DUO_SLOTS, buildDuoShareUrl, fetchDuoSession, updateDuoColumn, type DuoStyle } from '../lib/duoSession';
 
 interface Photo {
   id: string;
@@ -17,6 +17,7 @@ interface Photo {
 interface DuoJoinProps {
   sessionId: string;
   onNavigate: (page: string) => void;
+  onFinish: (dataUrl: string, shareUrl?: string) => void | Promise<void>;
 }
 
 const FALLBACK_STYLE: DuoStyle = {
@@ -33,7 +34,7 @@ const toStoredPhoto = (dataUrl: string, prefix: string, index: number): Photo =>
   isMirrored: false,
 });
 
-const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate }) => {
+const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate, onFinish }) => {
   const [hostPhotos, setHostPhotos] = useState<Photo[]>([]);
   const [guestPhotos, setGuestPhotos] = useState<Photo[]>([]);
   const [style, setStyle] = useState<DuoStyle>(FALLBACK_STYLE);
@@ -44,10 +45,17 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate }) => {
   const [showCamera, setShowCamera] = useState(false);
   const stripRef = useRef<PhotoStripHandle>(null);
 
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
-    fetchDuoSession(sessionId)
-      .then((session) => {
+    setIsLoading(true);
+    setError(null);
+
+    // Jaringan seluler sering gagal sekali di percobaan pertama; coba ulang sekali.
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const session = await fetchDuoSession(sessionId);
         if (cancelled) return;
         if (!session) {
           setError('Link Duo tidak ditemukan. Mungkin sudah kedaluwarsa atau dihapus.');
@@ -56,17 +64,24 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate }) => {
         setHostPhotos(session.hostPhotos.map((url, index) => toStoredPhoto(url, 'host', index)));
         setGuestPhotos(session.guestPhotos.map((url, index) => toStoredPhoto(url, 'guest', index)));
         setStyle(session.style);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat sesi Duo.');
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+      } catch (err) {
+        if (cancelled) return;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          if (!cancelled) await load(1);
+          return;
+        }
+        setError(err instanceof Error ? `Gagal memuat sesi Duo: ${err.message}` : 'Gagal memuat sesi Duo.');
+      }
+    };
+
+    load(0).finally(() => {
+      if (!cancelled) setIsLoading(false);
+    });
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [sessionId, reloadKey]);
 
   const stripPhotos = Array.from({ length: DUO_LAYOUT.photoCount }, (_, index) =>
     index < DUO_SLOTS ? hostPhotos[index] : guestPhotos[index - DUO_SLOTS]);
@@ -115,6 +130,11 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate }) => {
 
   const handleDownload = () => {
     stripRef.current?.download();
+  };
+
+  const handleViewResult = async () => {
+    const dataUrl = await stripRef.current?.toDataUrl();
+    if (dataUrl) onFinish(dataUrl, buildDuoShareUrl(sessionId));
   };
 
   const retake = () => {
@@ -191,8 +211,14 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate }) => {
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-2xl px-4 py-3">
-                {error}
+              <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <span>{error}</span>
+                <button
+                  onClick={() => setReloadKey((key) => key + 1)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-red-200 font-semibold hover:bg-red-100 transition-colors"
+                >
+                  <RefreshCw className="w-4 h-4" /> Coba lagi
+                </button>
               </div>
             )}
 
@@ -256,12 +282,20 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate }) => {
                 )}
 
                 {complete && (
-                  <button
-                    onClick={retake}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-stone-500 hover:text-stone-800"
-                  >
-                    <RefreshCw className="w-4 h-4" /> Ganti foto kolom 2
-                  </button>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <button
+                      onClick={handleViewResult}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-500 text-white font-semibold shadow-lg hover:bg-blue-600 transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4" /> Lihat hasil strip
+                    </button>
+                    <button
+                      onClick={retake}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-stone-500 hover:text-stone-800"
+                    >
+                      <RefreshCw className="w-4 h-4" /> Ganti foto kolom 2
+                    </button>
+                  </div>
                 )}
               </>
             )}

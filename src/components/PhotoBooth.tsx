@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Upload, Sticker, Download, X, ImageIcon, ArrowLeft, Share2, Copy, Check, Users, Loader2, Link2 } from 'lucide-react';
+import { Camera, Upload, Sticker, Download, X, ImageIcon, ArrowLeft, Share2, Copy, Check, Users, Loader2, Link2, Sparkles } from 'lucide-react';
 import CameraComponent from './Camera';
 import PhotoStrip, { StickerObject, PhotoStripHandle, PhotoShape } from './PhotoStrip';
 import LandingPage from './LandingPage';
@@ -8,14 +8,16 @@ import About from './About';
 import PrivacyPolicy from './PrivacyPolicy';
 import Contact from './Contact';
 import Support from './Support';
-import ChooseLayout, { LayoutConfig } from './ChooseLayout';
+import ChooseLayout, { DUO_LAYOUT, LayoutConfig } from './ChooseLayout';
 import DuoJoin from './DuoJoin';
+import StripResult from './StripResult';
+import { saveStrip } from '../lib/stripGallery';
 import { supabase } from '../lib/supabaseClient';
 import {
   DUO_SLOTS,
   buildDuoShareUrl,
   createDuoSession,
-  fetchDuoSession,
+  fetchDuoGuestColumn,
   updateDuoColumn,
   updateDuoStyle,
 } from '../lib/duoSession';
@@ -37,7 +39,11 @@ const toStoredPhoto = (dataUrl: string, prefix: string, index: number): Photo =>
   isMirrored: false,
 });
 
-const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: LayoutConfig }> = ({ onNavigate, layout }) => {
+const BoothContent: React.FC<{
+  onNavigate: (page: string) => void;
+  layout: LayoutConfig;
+  onFinish: (dataUrl: string, shareUrl?: string) => void | Promise<void>;
+}> = ({ onNavigate, layout, onFinish }) => {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [showCamera, setShowCamera] = useState(false);
   const [background, setBackground] = useState<string>('#a59983ff');
@@ -149,6 +155,11 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
     }
   };
 
+  const handleViewResult = async () => {
+    const dataUrl = await stripRef.current?.toDataUrl();
+    if (dataUrl) onFinish(dataUrl, duoShareUrl || undefined);
+  };
+
   const handleBackgroundImage = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -233,33 +244,39 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
   }, [duoSessionId, background, textColor, photoShape]);
 
   // Polling: begitu partner mengirim 4 fotonya, kolom 2 langsung terisi.
+  // Hanya kolom partner yang diambil ulang, dan polling berhenti saat sudah lengkap.
   useEffect(() => {
     if (!duoSessionId) return;
     let cancelled = false;
+    let interval: ReturnType<typeof setInterval> | undefined;
 
     const sync = async () => {
       try {
-        const session = await fetchDuoSession(duoSessionId);
-        if (cancelled || !session) return;
+        const guestPhotos = await fetchDuoGuestColumn(duoSessionId);
+        if (cancelled) return;
         setPartnerPhotos((prev) => {
           if (
-            prev.length === session.guestPhotos.length &&
-            prev.every((photo, index) => photo.dataUrl === session.guestPhotos[index])
+            prev.length === guestPhotos.length &&
+            prev.every((photo, index) => photo.dataUrl === guestPhotos[index])
           ) {
             return prev;
           }
-          return session.guestPhotos.map((url, index) => toStoredPhoto(url, 'partner', index));
+          return guestPhotos.map((url, index) => toStoredPhoto(url, 'partner', index));
         });
+        if (guestPhotos.length >= DUO_SLOTS && interval) {
+          clearInterval(interval);
+          interval = undefined;
+        }
       } catch (err) {
         console.error('Duo session sync failed:', err);
       }
     };
 
     sync();
-    const interval = setInterval(sync, 4000);
+    interval = setInterval(sync, 5000);
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      if (interval) clearInterval(interval);
     };
   }, [duoSessionId]);
 
@@ -324,6 +341,13 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
                   Retake
                 </button>
               </div>
+              <button
+                onClick={handleViewResult}
+                disabled={photos.length < slotCount || (isDuo && !duoReady)}
+                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 disabled:text-stone-300 disabled:cursor-not-allowed transition-colors"
+              >
+                <Sparkles className="w-4 h-4" /> Lihat hasil strip
+              </button>
             </div>
           </div>
 
@@ -558,6 +582,7 @@ const BoothContent: React.FC<{ onNavigate: (page: string) => void, layout: Layou
 const PhotoBooth: React.FC = () => {
   const [currentPage, setCurrentPage] = useState('landing');
   const [selectedLayout, setSelectedLayout] = useState<LayoutConfig | null>(null);
+  const [resultStripId, setResultStripId] = useState<string | null>(null);
   const [duoSessionId, setDuoSessionId] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get('duo'),
   );
@@ -565,6 +590,21 @@ const PhotoBooth: React.FC = () => {
   const navigate = (page: string) => {
     setCurrentPage(page);
     window.scrollTo(0, 0);
+  };
+
+  const handleFinish = async (dataUrl: string, shareUrl?: string) => {
+    // Halaman tamu Duo tidak pernah memilih layout, jadi pakai DUO_LAYOUT sebagai fallback.
+    const layout = selectedLayout ?? (duoSessionId ? DUO_LAYOUT : null);
+    const saved = await saveStrip({
+      dataUrl,
+      layoutTitle: layout?.title ?? 'Photo Strip',
+      layoutType: layout?.type ?? 'duo-4',
+      aspectRatio: layout?.aspectRatio ?? 2 / 3,
+      photoCount: layout?.photoCount ?? 8,
+      shareUrl,
+    });
+    setResultStripId(saved.id);
+    navigate('result');
   };
 
   // Link partner (?duo=<id>) mengalahkan navigasi biasa selama belum ditinggalkan.
@@ -576,15 +616,28 @@ const PhotoBooth: React.FC = () => {
     navigate(page);
   };
 
+  if (currentPage === 'result') {
+    return (
+      <StripResult
+        stripId={resultStripId}
+        onNavigate={leaveDuo}
+        onOpenStrip={(id) => {
+          setResultStripId(id || null);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+  }
+
   if (duoSessionId) {
-    return <DuoJoin sessionId={duoSessionId} onNavigate={leaveDuo} />;
+    return <DuoJoin sessionId={duoSessionId} onNavigate={leaveDuo} onFinish={handleFinish} />;
   }
 
   return (
     <>
       {currentPage === 'landing' && <LandingPage onStart={() => navigate('layout-selection')} onNavigate={navigate} />}
       {currentPage === 'layout-selection' && <ChooseLayout onSelect={(layout) => { setSelectedLayout(layout); navigate('booth'); }} onNavigate={navigate} />}
-      {currentPage === 'booth' && selectedLayout && <BoothContent onNavigate={navigate} layout={selectedLayout} />}
+      {currentPage === 'booth' && selectedLayout && <BoothContent onNavigate={navigate} layout={selectedLayout} onFinish={handleFinish} />}
       {currentPage === 'about' && <About onNavigate={navigate} />}
       {currentPage === 'privacy' && <PrivacyPolicy onNavigate={navigate} />}
       {currentPage === 'contact' && <Contact onNavigate={navigate} />}

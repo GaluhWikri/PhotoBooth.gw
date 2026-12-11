@@ -42,6 +42,8 @@ interface PhotoStripProps {
 
 export interface PhotoStripHandle {
   download: () => void;
+  /** Render strip ke JPEG data URL (1200px) tanpa memicu unduhan. */
+  toDataUrl: () => Promise<string | null>;
 }
 
 const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layout, background, onDeletePhoto, stickers, onUpdateSticker, onDeleteSticker, readonly = false, photoShape = 'rect', textColor = '#ffffff', lock }, ref) => {
@@ -53,16 +55,30 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
   const [isClickingControl, setIsClickingControl] = useState<boolean>(false);
 
   useImperativeHandle(ref, () => ({
-    download: () => downloadPhotoStrip()
+    download: () => downloadPhotoStrip(),
+    toDataUrl: () => renderStripToDataUrl(),
   }));
 
   // --- FUNGSI UNDUH FINAL: MENGUKUR PRATINJAU & MENGGAMBAR ULANG ---
   const downloadPhotoStrip = async () => {
+    if (photos.filter(Boolean).length < layout.photoCount) {
+      alert(`Harap ambil ${layout.photoCount} foto terlebih dahulu.`);
+      return;
+    }
+    const dataUrl = await renderStripToDataUrl();
+    if (!dataUrl) return;
+    const link = document.createElement('a');
+    link.download = `photostrip-gstudio-${Date.now()}.jpg`;
+    link.href = dataUrl;
+    link.click();
+  };
+
+  /** Render ulang pratinjau ke kanvas 1200px lalu kembalikan JPEG data URL. */
+  const renderStripToDataUrl = async (): Promise<string | null> => {
     const previewElement = stripRef.current;
     const filledCount = photos.filter(Boolean).length;
     if (!previewElement || filledCount < layout.photoCount) {
-      alert(`Harap ambil ${layout.photoCount} foto terlebih dahulu.`);
-      return;
+      return null;
     }
     setActiveStickerId(null); // Sembunyikan kontrol stiker sebelum download
     await new Promise(resolve => setTimeout(resolve, 100)); // Beri waktu UI untuk update
@@ -299,14 +315,12 @@ const PhotoStrip = forwardRef<PhotoStripHandle, PhotoStripProps>(({ photos, layo
       exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
       exportCtx.drawImage(canvas, 0, 0);
 
-      const link = document.createElement('a');
-      link.download = `photostrip-gstudio-${Date.now()}.jpg`;
-      link.href = exportCanvas.toDataURL('image/jpeg', 0.95);
-      link.click();
+      return exportCanvas.toDataURL('image/jpeg', 0.95);
 
     } catch (error) {
       console.error('Terjadi kesalahan fatal:', error);
       alert('Maaf, terjadi kesalahan saat membuat gambar.');
+      return null;
     } finally {
       document.body.style.cursor = 'default';
     }

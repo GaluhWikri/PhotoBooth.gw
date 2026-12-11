@@ -169,6 +169,7 @@ The demo runs on Vercel. Camera access requires **HTTPS** (or `localhost`) — t
 - **Canvas replay, not screenshotting.** Export does *not* use an HTML-to-image library. Instead `PhotoStrip` re-measures every element with `getBoundingClientRect()` and redraws it on a high-resolution canvas. This avoids CORS failures and produces crisp output at any size.
 - **Preview === output.** Shape masks (rounded, heart) are implemented identically in CSS and in canvas paths so what you see is what you download.
 - **Content lives in the database.** Layouts, stickers, and paper backgrounds are fetched from Supabase, so non-developers can extend the library at runtime. Bundled layouts (`DEFAULT_LAYOUTS`) are merged in, so a layout that only exists in code (Duo Split) still shows up before the table is seeded.
+- **Strip gallery in IndexedDB.** Finished strips (`StripResult` page, "My Strips" nav entry) are stored as full-resolution JPEGs in IndexedDB (8 most recent), not localStorage — a single 2×6 strip is ~630 KB and localStorage caps at ~5 MB.
 - **Duo Split hand-off.** Column 1 is captured locally, the strip is inserted into `duo_sessions`, and the share URL `?duo=<id>` lets a second person fill column 2; the host polls the row every 4 s and renders the combined 2×4 strip.
 
 ---

@@ -141,6 +141,19 @@ export const fetchDuoSession = async (sessionId: string): Promise<DuoSession | n
   return data ? toSession(data as Record<string, unknown>) : null;
 };
 
+/** Polling host hanya butuh kolom partner (bukan 4 foto host yang sudah dimiliki). */
+export const fetchDuoGuestColumn = async (sessionId: string): Promise<string[]> => {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('guest_photos')
+    .eq('id', sessionId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) return [];
+  return readPhotos((data as Record<string, unknown>).guest_photos);
+};
+
 export const buildDuoShareUrl = (sessionId: string): string => {
   const url = new URL(window.location.href);
   url.search = '';

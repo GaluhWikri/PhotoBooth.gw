@@ -16,6 +16,7 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, activePage }) => {
 
     const navLinks = [
         { id: 'landing', label: 'Home' },
+        { id: 'result', label: 'My Strips' },
         { id: 'about', label: 'About' },
         { id: 'privacy', label: 'Privacy Policy' },
         { id: 'contact', label: 'Contact' },
