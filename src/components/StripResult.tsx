@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Check, Download, Link2, Trash2, Sparkles, Loader2 } from 'lucide-react';
 import Navbar from './Navbar';
+import AmbientBackground from './AmbientBackground';
 import { deleteStrip, listStrips, type FinishedStrip } from '../lib/stripGallery';
 import { navigate } from '../lib/router';
 
@@ -71,7 +72,8 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F0F7FF] pb-16">
+      <div className="relative min-h-screen bg-[#F0F7FF] pb-16">
+        <AmbientBackground />
         <Navbar />
         <div className="flex items-center justify-center gap-3 text-stone-500 py-24">
           <Loader2 className="w-5 h-5 animate-spin" /> Memuat strip...
@@ -81,10 +83,11 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F0F7FF] pb-16">
+    <div className="relative min-h-screen bg-[#F0F7FF] pb-16">
+      <AmbientBackground />
       <Navbar />
 
-      <div className="max-w-6xl mx-auto px-4">
+      <div className="relative z-10 max-w-6xl mx-auto px-4">
         <div className="mt-8 mb-4">
           <button
             onClick={() => navigate('layout-selection')}

@@ -4,6 +4,7 @@ import CameraComponent from './Camera';
 import PhotoStrip, { StickerObject, PhotoStripHandle, PhotoShape } from './PhotoStrip';
 import LandingPage from './LandingPage';
 import Navbar from './Navbar';
+import AmbientBackground from './AmbientBackground';
 import About from './About';
 import PrivacyPolicy from './PrivacyPolicy';
 import Contact from './Contact';
@@ -295,10 +296,11 @@ const BoothContent: React.FC<{
   }, [duoSessionId, photos]);
 
   return (
-    <div className="min-h-screen bg-[#F0F7FF] pb-10">
+    <div className="relative min-h-screen bg-[#F0F7FF] pb-10">
+      <AmbientBackground />
       <Navbar />
 
-      <div className="max-w-6xl mx-auto px-4">
+      <div className="relative z-10 max-w-6xl mx-auto px-4">
 
         <div className="mt-8 mb-4">
           <button
@@ -650,7 +652,8 @@ const PhotoBooth: React.FC = () => {
   if (route.page === 'booth') {
     if (!selectedLayout || isResolvingLayout) {
       return (
-        <div className="min-h-screen bg-[#F0F7FF] pb-10">
+        <div className="relative min-h-screen bg-[#F0F7FF] pb-10">
+          <AmbientBackground />
           <Navbar />
           <div className="flex items-center justify-center gap-3 text-stone-500 py-24">
             <Loader2 className="w-5 h-5 animate-spin" /> Memuat layout...

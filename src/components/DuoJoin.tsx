@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Camera, Download, ImageIcon, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import CameraComponent from './Camera';
 import Navbar from './Navbar';
+import AmbientBackground from './AmbientBackground';
 import PhotoStrip, { PhotoStripHandle, PhotoShape } from './PhotoStrip';
 import { DUO_LAYOUT } from '../lib/layouts';
 import { navigate } from '../lib/router';
@@ -146,10 +147,11 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
   const complete = guestPhotos.length >= DUO_SLOTS;
 
   return (
-    <div className="min-h-screen bg-[#F0F7FF] pb-10">
+    <div className="relative min-h-screen bg-[#F0F7FF] pb-10">
+      <AmbientBackground />
       <Navbar />
 
-      <div className="max-w-6xl mx-auto px-4">
+      <div className="relative z-10 max-w-6xl mx-auto px-4">
         <div className="mt-8 mb-4">
           <button
             onClick={() => navigate('landing')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Navbar from './Navbar';
+import AmbientBackground from './AmbientBackground';
 import { fetchLayouts, type LayoutConfig } from '../lib/layouts';
 import { navigate } from '../lib/router';
 
@@ -36,11 +37,8 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect }) => {
     }, []);
 
     return (
-        <div className="relative min-h-screen overflow-hidden bg-[#F0F7FF] flex flex-col">
-            {/* Ambient glow, senada dengan halaman utama */}
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[820px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/40 blur-[110px] animate-breathe md:h-[600px] md:w-[1200px]" />
-            <div className="pointer-events-none absolute -left-40 top-1/4 h-[320px] w-[320px] rounded-full bg-sky-300/40 blur-[90px]" />
-            <div className="pointer-events-none absolute -right-40 bottom-1/4 h-[320px] w-[320px] rounded-full bg-indigo-300/40 blur-[90px]" />
+        <div className="relative min-h-screen bg-[#F0F7FF] flex flex-col">
+            <AmbientBackground />
 
             <Navbar />
 
