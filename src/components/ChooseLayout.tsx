@@ -36,10 +36,15 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect }) => {
     }, []);
 
     return (
-        <div className="min-h-screen bg-[#F0F7FF] flex flex-col">
+        <div className="relative min-h-screen overflow-hidden bg-[#F0F7FF] flex flex-col">
+            {/* Ambient glow, senada dengan halaman utama */}
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[820px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/40 blur-[110px] animate-breathe md:h-[600px] md:w-[1200px]" />
+            <div className="pointer-events-none absolute -left-40 top-1/4 h-[320px] w-[320px] rounded-full bg-sky-300/40 blur-[90px]" />
+            <div className="pointer-events-none absolute -right-40 bottom-1/4 h-[320px] w-[320px] rounded-full bg-indigo-300/40 blur-[90px]" />
+
             <Navbar />
 
-            <div className="flex-grow flex flex-col items-center justify-center p-8">
+            <div className="relative z-10 flex-grow flex flex-col items-center justify-center p-8">
                 <div className="text-center mb-12">
                     <h1 className="text-4xl md:text-5xl font-serif text-stone-800 mb-4">Choose Your Layout</h1>
                     <p className="text-stone-500 text-lg italic">Select from our collection of photo booth layouts</p>
@@ -61,7 +66,7 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect }) => {
                                             onClick={() => onSelect(layouts[currentIndex])}
                                             className="group flex flex-col items-center gap-6 w-full"
                                         >
-                                            <div className="relative transition-all bg-stone-100 shadow-inner border-4 border-white box-content">
+                                            <div className="relative transition-all">
                                                 <img
                                                     src={layouts[currentIndex].previewImage}
                                                     alt={layouts[currentIndex].title}
@@ -119,27 +124,23 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect }) => {
                             )}
                         </div>
 
-                        {/* Desktop Grid View (>= md breakpoint) */}
-                        <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
+                        {/* Desktop: semua layout dalam satu baris, tanpa scroll — lebar kartu dibagi rata */}
+                        <div className="hidden md:flex w-full max-w-7xl mx-auto items-start justify-center gap-4 lg:gap-8 px-2">
                             {layouts.map((layout, index) => (
                                 <div
                                     key={layout.id}
-                                    className="opacity-0 animate-fade-in-up"
+                                    className="min-w-0 flex-1 max-w-[200px] opacity-0 animate-fade-in-up"
                                     style={{ animationDelay: `${index * 0.15}s` }}
                                 >
                                     <button
                                         onClick={() => onSelect(layout)}
-                                        className="group flex flex-col items-center gap-6 transition-all hover:scale-105 hover:rotate-1 duration-300"
+                                        className="group flex w-full flex-col items-center gap-6 transition-all hover:scale-105 hover:rotate-1 duration-300"
                                     >
-                                        <div className="relative transition-all bg-stone-100 shadow-inner border-4 border-white box-content">
+                                        <div className="relative flex h-[220px] lg:h-[300px] w-fit items-center justify-center transition-all">
                                             <img
                                                 src={layout.previewImage}
                                                 alt={layout.title}
-                                                className="w-full h-full object-contain"
-                                                style={{
-                                                    height: '320px',
-                                                    width: 'auto'
-                                                }}
+                                                className="h-full w-auto max-w-full object-contain"
                                             />
                                             {(layout.type === 'strip-4' || layout.type === 'grid-6') && (
                                                 <div className="absolute top-1 right-[-20px] rotate-6 bg-blue-500 text-white text-[10px] font-bold px-6 py-1 shadow-md z-10 rounded-2xl">
