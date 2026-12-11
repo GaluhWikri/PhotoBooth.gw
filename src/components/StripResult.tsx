@@ -2,12 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Check, Download, Link2, Trash2, Sparkles, Loader2 } from 'lucide-react';
 import Navbar from './Navbar';
 import { deleteStrip, listStrips, type FinishedStrip } from '../lib/stripGallery';
+import { navigate } from '../lib/router';
 
 interface StripResultProps {
-  /** Strip yang dibuka; null = tampilkan strip terbaru / galeri kosong. */
+  /** Strip yang dibuka (dari /result/:stripId); null = tampilkan strip terbaru / galeri kosong. */
   stripId: string | null;
-  onNavigate: (page: string) => void;
-  onOpenStrip: (stripId: string) => void;
 }
 
 const formatDate = (timestamp: number): string =>
@@ -19,7 +18,7 @@ const formatDate = (timestamp: number): string =>
     minute: '2-digit',
   }).format(new Date(timestamp));
 
-const StripResult: React.FC<StripResultProps> = ({ stripId, onNavigate, onOpenStrip }) => {
+const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
   const [gallery, setGallery] = useState<FinishedStrip[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -60,14 +59,20 @@ const StripResult: React.FC<StripResultProps> = ({ stripId, onNavigate, onOpenSt
 
   const handleDelete = async (id: string) => {
     await deleteStrip(id);
-    const rows = await refresh();
-    if (strip?.id === id) onOpenStrip(rows[0]?.id ?? '');
+    await refresh();
   };
+
+  // URL selalu menunjuk strip yang tampil: /result -> /result/<id> strip terbaru.
+  useEffect(() => {
+    if (isLoading) return;
+    const shownId = (stripId && gallery.some((item) => item.id === stripId) ? stripId : gallery[0]?.id) ?? null;
+    if (shownId !== stripId) navigate('result', shownId ? { stripId: shownId } : {}, { replace: true });
+  }, [gallery, isLoading, stripId]);
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F0F7FF] pb-16">
-        <Navbar onNavigate={onNavigate} activePage="result" />
+        <Navbar />
         <div className="flex items-center justify-center gap-3 text-stone-500 py-24">
           <Loader2 className="w-5 h-5 animate-spin" /> Memuat strip...
         </div>
@@ -77,12 +82,12 @@ const StripResult: React.FC<StripResultProps> = ({ stripId, onNavigate, onOpenSt
 
   return (
     <div className="min-h-screen bg-[#F0F7FF] pb-16">
-      <Navbar onNavigate={onNavigate} activePage="result" />
+      <Navbar />
 
       <div className="max-w-6xl mx-auto px-4">
         <div className="mt-8 mb-4">
           <button
-            onClick={() => onNavigate('layout-selection')}
+            onClick={() => navigate('layout-selection')}
             className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
@@ -140,7 +145,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId, onNavigate, onOpenSt
                 )}
 
                 <button
-                  onClick={() => onNavigate('layout-selection')}
+                  onClick={() => navigate('layout-selection')}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white text-stone-700 border border-stone-200 font-medium hover:bg-stone-50 transition-colors"
                 >
                   <Sparkles className="w-4 h-4" /> Buat layout lain
@@ -156,7 +161,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId, onNavigate, onOpenSt
         ) : (
           <div className="text-center">
             <button
-              onClick={() => onNavigate('layout-selection')}
+              onClick={() => navigate('layout-selection')}
               className="inline-flex items-center gap-3 bg-stone-800 hover:bg-black text-white px-8 py-4 rounded-full font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
             >
               <Sparkles className="w-5 h-5" /> Pilih Layout
@@ -182,7 +187,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId, onNavigate, onOpenSt
                   }`}
                 >
                   <button
-                    onClick={() => onOpenStrip(item.id)}
+                    onClick={() => navigate('result', { stripId: item.id }, { replace: true })}
                     className="block w-full bg-stone-100"
                     title={item.layoutTitle}
                   >

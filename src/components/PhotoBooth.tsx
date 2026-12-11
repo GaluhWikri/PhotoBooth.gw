@@ -8,7 +8,9 @@ import About from './About';
 import PrivacyPolicy from './PrivacyPolicy';
 import Contact from './Contact';
 import Support from './Support';
-import ChooseLayout, { DUO_LAYOUT, LayoutConfig } from './ChooseLayout';
+import ChooseLayout from './ChooseLayout';
+import { DUO_LAYOUT, loadLayout, type LayoutConfig } from '../lib/layouts';
+import { canonicalizeLegacyUrl, navigate, useRoute } from '../lib/router';
 import DuoJoin from './DuoJoin';
 import StripResult from './StripResult';
 import { saveStrip } from '../lib/stripGallery';
@@ -40,10 +42,9 @@ const toStoredPhoto = (dataUrl: string, prefix: string, index: number): Photo =>
 });
 
 const BoothContent: React.FC<{
-  onNavigate: (page: string) => void;
   layout: LayoutConfig;
   onFinish: (dataUrl: string, shareUrl?: string) => void | Promise<void>;
-}> = ({ onNavigate, layout, onFinish }) => {
+}> = ({ layout, onFinish }) => {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [showCamera, setShowCamera] = useState(false);
   const [background, setBackground] = useState<string>('#a59983ff');
@@ -295,13 +296,13 @@ const BoothContent: React.FC<{
 
   return (
     <div className="min-h-screen bg-[#F0F7FF] pb-10">
-      <Navbar onNavigate={onNavigate} activePage="booth" />
+      <Navbar />
 
       <div className="max-w-6xl mx-auto px-4">
 
         <div className="mt-8 mb-4">
           <button
-            onClick={() => onNavigate('layout-selection')}
+            onClick={() => navigate('layout-selection')}
             className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
@@ -580,70 +581,92 @@ const BoothContent: React.FC<{
 };
 
 const PhotoBooth: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState('landing');
+  const route = useRoute();
   const [selectedLayout, setSelectedLayout] = useState<LayoutConfig | null>(null);
-  const [resultStripId, setResultStripId] = useState<string | null>(null);
-  const [duoSessionId, setDuoSessionId] = useState<string | null>(
-    () => new URLSearchParams(window.location.search).get('duo'),
-  );
+  const [isResolvingLayout, setIsResolvingLayout] = useState(false);
 
-  const navigate = (page: string) => {
-    setCurrentPage(page);
-    window.scrollTo(0, 0);
-  };
+  // Link Duo lama (?duo=<id>) ditulis ulang ke /duo/<id> tanpa menambah riwayat.
+  useEffect(() => {
+    canonicalizeLegacyUrl();
+  }, []);
+
+  // /booth/:layoutId yang dibuka langsung (refresh / share) perlu memuat layout-nya dulu.
+  useEffect(() => {
+    if (route.page !== 'booth') return;
+    if (!route.layoutId) {
+      navigate('layout-selection', {}, { replace: true });
+      return;
+    }
+    if (selectedLayout?.id === route.layoutId) return;
+
+    let cancelled = false;
+    setIsResolvingLayout(true);
+    loadLayout(route.layoutId)
+      .then((layout) => {
+        if (cancelled) return;
+        if (layout) setSelectedLayout(layout);
+        else navigate('layout-selection', {}, { replace: true });
+      })
+      .finally(() => {
+        if (!cancelled) setIsResolvingLayout(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [route.page, route.layoutId, selectedLayout?.id]);
 
   const handleFinish = async (dataUrl: string, shareUrl?: string) => {
     // Halaman tamu Duo tidak pernah memilih layout, jadi pakai DUO_LAYOUT sebagai fallback.
-    const layout = selectedLayout ?? (duoSessionId ? DUO_LAYOUT : null);
+    const layout = route.page === 'duo' ? DUO_LAYOUT : selectedLayout ?? DUO_LAYOUT;
     const saved = await saveStrip({
       dataUrl,
-      layoutTitle: layout?.title ?? 'Photo Strip',
-      layoutType: layout?.type ?? 'duo-4',
-      aspectRatio: layout?.aspectRatio ?? 2 / 3,
-      photoCount: layout?.photoCount ?? 8,
+      layoutTitle: layout.title,
+      layoutType: layout.type,
+      aspectRatio: layout.aspectRatio,
+      photoCount: layout.photoCount,
       shareUrl,
     });
-    setResultStripId(saved.id);
-    navigate('result');
+    // Halaman hasil menggantikan booth di riwayat supaya tombol back tidak kembali ke booth kosong.
+    navigate('result', { stripId: saved.id }, { replace: true });
   };
 
-  // Link partner (?duo=<id>) mengalahkan navigasi biasa selama belum ditinggalkan.
-  const leaveDuo = (page: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('duo');
-    window.history.replaceState({}, '', url.toString());
-    setDuoSessionId(null);
-    navigate(page);
-  };
+  if (route.page === 'duo' && route.duoSessionId) {
+    return <DuoJoin sessionId={route.duoSessionId} onFinish={handleFinish} />;
+  }
 
-  if (currentPage === 'result') {
+  if (route.page === 'result') return <StripResult stripId={route.stripId} />;
+
+  if (route.page === 'layout-selection') {
     return (
-      <StripResult
-        stripId={resultStripId}
-        onNavigate={leaveDuo}
-        onOpenStrip={(id) => {
-          setResultStripId(id || null);
-          window.scrollTo(0, 0);
+      <ChooseLayout
+        onSelect={(layout) => {
+          setSelectedLayout(layout);
+          navigate('booth', { layoutId: layout.id });
         }}
       />
     );
   }
 
-  if (duoSessionId) {
-    return <DuoJoin sessionId={duoSessionId} onNavigate={leaveDuo} onFinish={handleFinish} />;
+  if (route.page === 'booth') {
+    if (!selectedLayout || isResolvingLayout) {
+      return (
+        <div className="min-h-screen bg-[#F0F7FF] pb-10">
+          <Navbar />
+          <div className="flex items-center justify-center gap-3 text-stone-500 py-24">
+            <Loader2 className="w-5 h-5 animate-spin" /> Memuat layout...
+          </div>
+        </div>
+      );
+    }
+    return <BoothContent layout={selectedLayout} onFinish={handleFinish} />;
   }
 
-  return (
-    <>
-      {currentPage === 'landing' && <LandingPage onStart={() => navigate('layout-selection')} onNavigate={navigate} />}
-      {currentPage === 'layout-selection' && <ChooseLayout onSelect={(layout) => { setSelectedLayout(layout); navigate('booth'); }} onNavigate={navigate} />}
-      {currentPage === 'booth' && selectedLayout && <BoothContent onNavigate={navigate} layout={selectedLayout} onFinish={handleFinish} />}
-      {currentPage === 'about' && <About onNavigate={navigate} />}
-      {currentPage === 'privacy' && <PrivacyPolicy onNavigate={navigate} />}
-      {currentPage === 'contact' && <Contact onNavigate={navigate} />}
-      {currentPage === 'support' && <Support onNavigate={navigate} />}
-    </>
-  );
+  if (route.page === 'about') return <About />;
+  if (route.page === 'privacy') return <PrivacyPolicy />;
+  if (route.page === 'contact') return <Contact />;
+  if (route.page === 'support') return <Support />;
+
+  return <LandingPage />;
 };
 
 export default PhotoBooth;

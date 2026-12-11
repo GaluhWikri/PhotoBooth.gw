@@ -2,13 +2,9 @@ import React, { useMemo, useEffect, useState } from 'react';
 import Navbar from './Navbar';
 import { Camera } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { navigate } from '../lib/router';
 
-interface LandingPageProps {
-    onStart: () => void;
-    onNavigate: (page: string) => void;
-}
-
-const LandingPage: React.FC<LandingPageProps> = ({ onStart, onNavigate }) => {
+const LandingPage: React.FC = () => {
     // Local fallback logic
     const stickerModules = import.meta.glob('/public/Stickers/*.png', { eager: true });
     const localStickerNames = Object.keys(stickerModules)
@@ -97,7 +93,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart, onNavigate }) => {
             </div>
 
             {/* Navbar */}
-            <Navbar onNavigate={onNavigate} activePage="landing" />
+            <Navbar />
 
             {/* Hero Content */}
             <div className="relative z-10 flex flex-col items-center justify-center min-h-[85vh] text-center px-4 pb-20">
@@ -115,7 +111,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart, onNavigate }) => {
                 </p>
 
                 <button
-                    onClick={onStart}
+                    onClick={() => navigate('layout-selection')}
                     className="group relative bg-[#2563EB] hover:bg-[#1d4ed8] text-white px-10 py-4 rounded-3xl font-bold shadow-xl shadow-blue-500/20 active:scale-95 flex items-center gap-2 text-lg overflow-hidden transition-colors"
                 >
                     <span className="relative z-10">START</span>

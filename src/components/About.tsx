@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import Navbar from './Navbar';
 import { Camera, Heart, Shield, Users, ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 
-interface AboutProps {
-    onNavigate: (page: string) => void;
-}
-
-const About: React.FC<AboutProps> = ({ onNavigate }) => {
+const About: React.FC = () => {
     const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
     const faqs = [
@@ -38,7 +34,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
     return (
         <div className="min-h-screen bg-[#F0F7FF] pb-20">
-            <Navbar onNavigate={onNavigate} activePage="about" />
+            <Navbar />
 
             <div className="max-w-5xl mx-auto px-6 mt-12">
                 <div className="text-center mb-16">

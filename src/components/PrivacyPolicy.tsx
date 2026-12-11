@@ -2,14 +2,10 @@ import React from 'react';
 import Navbar from './Navbar';
 import { Shield, Lock, Eye, FileText } from 'lucide-react';
 
-interface PrivacyPolicyProps {
-    onNavigate: (page: string) => void;
-}
-
-const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onNavigate }) => {
+const PrivacyPolicy: React.FC = () => {
     return (
         <div className="min-h-screen bg-[#F0F7FF] pb-20">
-            <Navbar onNavigate={onNavigate} activePage="privacy" />
+            <Navbar />
 
             <div className="max-w-4xl mx-auto px-6 mt-12">
                 <div className="text-center mb-16">

@@ -165,12 +165,27 @@ The demo runs on Vercel. Camera access requires **HTTPS** (or `localhost`) — t
 
 **Key design decisions**
 
-- **Single-page state machine.** Navigation is a `currentPage` string in `PhotoBooth.tsx` — no router dependency, keeping the bundle small.
+- **URL-driven navigation, no router dependency.** `src/lib/router.ts` keeps a `pathname`-based route (`useRoute` over
+  `useSyncExternalStore`) and writes it with `history.pushState`, so every page has a real, shareable URL and the
+  browser back/forward buttons work — without shipping react-router.
 - **Canvas replay, not screenshotting.** Export does *not* use an HTML-to-image library. Instead `PhotoStrip` re-measures every element with `getBoundingClientRect()` and redraws it on a high-resolution canvas. This avoids CORS failures and produces crisp output at any size.
 - **Preview === output.** Shape masks (rounded, heart) are implemented identically in CSS and in canvas paths so what you see is what you download.
 - **Content lives in the database.** Layouts, stickers, and paper backgrounds are fetched from Supabase, so non-developers can extend the library at runtime. Bundled layouts (`DEFAULT_LAYOUTS`) are merged in, so a layout that only exists in code (Duo Split) still shows up before the table is seeded.
-- **Strip gallery in IndexedDB.** Finished strips (`StripResult` page, "My Strips" nav entry) are stored as full-resolution JPEGs in IndexedDB (8 most recent), not localStorage — a single 2×6 strip is ~630 KB and localStorage caps at ~5 MB.
-- **Duo Split hand-off.** Column 1 is captured locally, the strip is inserted into `duo_sessions`, and the share URL `?duo=<id>` lets a second person fill column 2; the host polls the row every 4 s and renders the combined 2×4 strip.
+- **Strip gallery in IndexedDB.** Finished strips (`/result/:stripId`) are stored as full-resolution JPEGs in IndexedDB (8 most recent), not localStorage — a single 2×6 strip is ~630 KB and localStorage caps at ~5 MB.
+- **Duo Split hand-off.** Column 1 is captured locally, the strip is inserted into `duo_sessions`, and the share URL `/duo/<id>` lets a second person fill column 2; the host polls the row every 5 s and renders the combined 2×4 strip. Old `?duo=<id>` links still work and are rewritten to the path form.
+
+**Routes**
+
+| URL | Page |
+|---|---|
+| `/` | Landing / hero |
+| `/layouts` | Layout picker |
+| `/booth/:layoutId` | Editor for one layout (opening it directly loads the layout by id; unknown ids fall back to `/layouts`) |
+| `/result` | Gallery of finished strips (redirects to `/result/:stripId` once a strip is shown) |
+| `/result/:stripId` | One finished strip |
+| `/duo/:sessionId` | Duo Split guest page (fills column 2) |
+| `/about`, `/privacy`, `/contact`, `/support` | Static pages |
+| anything else | Landing |
 
 ---
 
@@ -269,7 +284,7 @@ The app expects four tables. `layouts`, `stickers`, and `paper` are **read-only 
 ### 4. `duo_sessions`
 
 Backs the **Duo Split** layout (2 columns × 4 poses): column 1 is filled by the person who starts the strip,
-column 2 by whoever opens the shared `?duo=<id>` link. Photos are stored as compressed JPEG data URLs so the
+column 2 by whoever opens the shared `/duo/<id>` link. Photos are stored as compressed JPEG data URLs so the
 strip survives the hand-off without a storage bucket.
 
 | Column | Type | Notes |
@@ -411,7 +426,7 @@ photobooth/
 │   └── keepalive.mjs             # Supabase keep-alive ping (npm run keepalive)
 ├── src/
 │   ├── components/
-│   │   ├── PhotoBooth.tsx        # Page router + booth state container
+│   │   ├── PhotoBooth.tsx        # Route switch + booth state container
 │   │   ├── Camera.tsx            # Webcam capture, filters, countdown, grid
 │   │   ├── PhotoStrip.tsx        # Live preview + high-res canvas export
 │   │   ├── ChooseLayout.tsx      # Layout picker (desktop grid / mobile carousel)
@@ -423,6 +438,10 @@ photobooth/
 │   │   ├── PrivacyPolicy.tsx
 │   │   └── Support.tsx
 │   ├── lib/
+│   │   ├── router.ts             # URL routes, pushState navigation, back/forward
+│   │   ├── layouts.ts            # Layout types, bundled defaults, Supabase loader
+│   │   ├── duoSession.ts         # Duo Split session storage + share URL
+│   │   ├── stripGallery.ts       # IndexedDB gallery of finished strips
 │   │   └── supabaseClient.ts     # Supabase client initialisation
 │   ├── App.tsx                   # Root component
 │   ├── main.tsx                  # React entry point
@@ -458,8 +477,9 @@ re-rendered crisply later in the preview and re-applied via `ctx.filter` during 
 
 ### 2. Edit
 
-`PhotoBooth.tsx` holds the editor state (photos, background, shape, text color, stickers) and passes it down to
-`PhotoStrip.tsx`, which renders the live preview using CSS Grid sized by the layout's `photoCount`.
+`PhotoBooth.tsx` switches on the current route and holds the editor state (photos, background, shape, text color,
+stickers) for `BoothContent`, which passes it down to `PhotoStrip.tsx` — the live preview, rendered with CSS Grid
+sized by the layout's `photoCount`.
 Stickers are positioned with `react-draggable` and stored as `{ id, src, x, y, scale, rotation }`.
 
 ### 3. Export
@@ -491,8 +511,10 @@ Stickers are positioned with `react-draggable` and stored as `{ id, src, x, y, s
 
 ### Netlify / Cloudflare Pages / GitHub Pages
 
-The output is a static bundle in `dist/` — any static host works. Since routing is handled in React state
-(not URL paths), **no SPA rewrite rules are required**.
+The output is a static bundle in `dist/` — any static host works, but routes are real URL paths, so the host
+must serve `index.html` for unknown paths. `vercel.json` (rewrite) and `public/_redirects` (Netlify/Cloudflare
+Pages) ship with the repo for that. GitHub Pages has no rewrite support, so deep links there need a `404.html`
+fallback.
 
 ### Local production check
 

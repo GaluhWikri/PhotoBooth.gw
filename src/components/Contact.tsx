@@ -2,14 +2,10 @@ import React from 'react';
 import Navbar from './Navbar';
 import { Mail, MapPin, Send, Instagram } from 'lucide-react';
 
-interface ContactProps {
-    onNavigate: (page: string) => void;
-}
-
-const Contact: React.FC<ContactProps> = ({ onNavigate }) => {
+const Contact: React.FC = () => {
     return (
         <div className="min-h-screen bg-[#F0F7FF] pb-20">
-            <Navbar onNavigate={onNavigate} activePage="contact" />
+            <Navbar />
 
             <div className="max-w-5xl mx-auto px-6 mt-12">
                 <div className="text-center mb-12">

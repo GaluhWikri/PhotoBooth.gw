@@ -1,7 +1,7 @@
 import { useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import { Image as ImageIcon, X, RefreshCw, ZoomIn, ZoomOut } from 'lucide-react';
 import Draggable from 'react-draggable';
-import { LayoutConfig } from './ChooseLayout';
+import type { LayoutConfig } from '../lib/layouts';
 
 export type PhotoShape = 'rect' | 'rounded' | 'circle' | 'heart';
 

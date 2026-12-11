@@ -3,7 +3,8 @@ import { ArrowLeft, Camera, Download, ImageIcon, Loader2, RefreshCw, Sparkles, X
 import CameraComponent from './Camera';
 import Navbar from './Navbar';
 import PhotoStrip, { PhotoStripHandle, PhotoShape } from './PhotoStrip';
-import { DUO_LAYOUT } from './ChooseLayout';
+import { DUO_LAYOUT } from '../lib/layouts';
+import { navigate } from '../lib/router';
 import { DUO_SLOTS, buildDuoShareUrl, fetchDuoSession, updateDuoColumn, type DuoStyle } from '../lib/duoSession';
 
 interface Photo {
@@ -16,7 +17,6 @@ interface Photo {
 
 interface DuoJoinProps {
   sessionId: string;
-  onNavigate: (page: string) => void;
   onFinish: (dataUrl: string, shareUrl?: string) => void | Promise<void>;
 }
 
@@ -34,7 +34,7 @@ const toStoredPhoto = (dataUrl: string, prefix: string, index: number): Photo =>
   isMirrored: false,
 });
 
-const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate, onFinish }) => {
+const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
   const [hostPhotos, setHostPhotos] = useState<Photo[]>([]);
   const [guestPhotos, setGuestPhotos] = useState<Photo[]>([]);
   const [style, setStyle] = useState<DuoStyle>(FALLBACK_STYLE);
@@ -147,12 +147,12 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onNavigate, onFinish }) =>
 
   return (
     <div className="min-h-screen bg-[#F0F7FF] pb-10">
-      <Navbar onNavigate={onNavigate} activePage="booth" />
+      <Navbar />
 
       <div className="max-w-6xl mx-auto px-4">
         <div className="mt-8 mb-4">
           <button
-            onClick={() => onNavigate('landing')}
+            onClick={() => navigate('landing')}
             className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />

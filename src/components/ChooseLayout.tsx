@@ -1,84 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Navbar from './Navbar';
-import { supabase } from '../lib/supabaseClient';
-
-export type LayoutType = 'strip-2' | 'strip-4' | 'grid-4' | 'grid-6' | 'duo-4';
-
-export interface LayoutConfig {
-    id: string;
-    type: LayoutType;
-    title: string;
-    description: string;
-    photoCount: number;
-    aspectRatio: number; // width / height
-    cssClass: string; // for preview styling
-    previewImage: string;
-}
-
-// Layout kolaborasi: kolom 1 diisi user pertama, kolom 2 diisi lewat share link.
-export const DUO_LAYOUT: LayoutConfig = {
-    id: 'duo-4',
-    type: 'duo-4',
-    title: 'Duo Split',
-    description: 'Size 4 x 6 (2 Kolom x 4 Pose)',
-    photoCount: 8,
-    aspectRatio: 2 / 3, // 4x6
-    cssClass: 'duo-4',
-    previewImage: '/LayoutType/type 5.svg'
-};
-
-export const DEFAULT_LAYOUTS: LayoutConfig[] = [
-    {
-        id: 'strip-4',
-        type: 'strip-4',
-        title: 'The Signature',
-        description: 'Size 2 x 6 Strip (4 Pose)',
-        photoCount: 4,
-        aspectRatio: 1 / 3, // 2x6
-        cssClass: 'strip-4',
-        previewImage: '/LayoutType/type 1.png'
-    },
-    {
-        id: 'strip-2',
-        type: 'strip-2',
-        title: 'Portrait Mode',
-        description: 'Size 6 x 2 Strip (2 Pose)',
-        photoCount: 2,
-        aspectRatio: 1 / 3, // 2x6
-        cssClass: 'strip-2',
-        previewImage: '/LayoutType/type 2.png'
-    },
-    {
-        id: 'grid-6',
-        type: 'grid-6',
-        title: 'Mix & Match',
-        description: 'Size 6 x 4 Strip (6 Pose)',
-        photoCount: 6,
-        aspectRatio: 2 / 3, // 4x6
-        cssClass: 'grid-6',
-        previewImage: '/LayoutType/type 3.png'
-    },
-    {
-        id: 'grid-4',
-        type: 'grid-4',
-        title: 'Quad Grid',
-        description: 'Size 6 x 4 Strip (4 Pose)',
-        photoCount: 4,
-        aspectRatio: 2 / 3, // 4x6
-        cssClass: 'grid-4',
-        previewImage: '/LayoutType/type 4.png'
-    },
-    DUO_LAYOUT,
-];
+import { fetchLayouts, type LayoutConfig } from '../lib/layouts';
+import { navigate } from '../lib/router';
 
 interface ChooseLayoutProps {
     onSelect: (layout: LayoutConfig) => void;
-    onNavigate: (page: string) => void;
 }
 
 
-const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect, onNavigate }) => {
+const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect }) => {
     const [layouts, setLayouts] = useState<LayoutConfig[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -93,65 +24,20 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect, onNavigate }) => 
     };
 
     useEffect(() => {
-        const fetchLayouts = async () => {
-            try {
-                // Check if Supabase is configured
-                const { data, error } = await supabase
-                    .from('layouts')
-                    .select('*')
-                    .order('display_order', { ascending: true });
-
-                if (error) {
-                    console.error('Supabase fetch error:', error.message);
-                    setLayouts(DEFAULT_LAYOUTS);
-                } else if (data && data.length > 0) {
-                    console.log('✅ Loaded layouts from Supabase:', data.length);
-                    const mappedLayouts: LayoutConfig[] = (data as unknown as {
-                        id: string;
-                        type: LayoutType;
-                        title: string;
-                        description: string;
-                        photo_count: number;
-                        aspect_ratio: number;
-                        css_class: string;
-                        preview_image_url: string;
-                    }[]).map((item) => ({
-                        id: item.id,
-                        type: item.type as LayoutType,
-                        title: item.title,
-                        description: item.description,
-                        photoCount: item.photo_count,
-                        aspectRatio: item.aspect_ratio,
-                        cssClass: item.css_class,
-                        previewImage: item.preview_image_url
-                    }));
-                    // Layout yang hanya ada di kode (mis. Duo Split) tetap tampil
-                    // meski belum di-seed ke tabel Supabase.
-                    const merged = [...mappedLayouts];
-                    DEFAULT_LAYOUTS.forEach((defaultLayout) => {
-                        if (!merged.some((layout) => layout.id === defaultLayout.id)) {
-                            merged.push(defaultLayout);
-                        }
-                    });
-                    setLayouts(merged);
-                } else {
-                    console.warn('⚠️ Layouts table is empty, using bundled layouts.');
-                    setLayouts(DEFAULT_LAYOUTS);
-                }
-            } catch (err) {
-                console.error('Error connecting to Supabase:', err);
-                setLayouts(DEFAULT_LAYOUTS);
-            } finally {
-                setIsLoading(false);
-            }
+        let cancelled = false;
+        fetchLayouts().then((rows) => {
+            if (cancelled) return;
+            setLayouts(rows);
+            setIsLoading(false);
+        });
+        return () => {
+            cancelled = true;
         };
-
-        fetchLayouts();
     }, []);
 
     return (
         <div className="min-h-screen bg-[#F0F7FF] flex flex-col">
-            <Navbar onNavigate={onNavigate} activePage="layout-selection" />
+            <Navbar />
 
             <div className="flex-grow flex flex-col items-center justify-center p-8">
                 <div className="text-center mb-12">
@@ -275,7 +161,7 @@ const ChooseLayout: React.FC<ChooseLayoutProps> = ({ onSelect, onNavigate }) => 
 
                 <div className="mt-16 text-center">
                     <button
-                        onClick={() => onNavigate('landing')}
+                        onClick={() => navigate('landing')}
                         className="w-12 h-12 rounded-full border border-stone-300 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:border-stone-800 transition-all">
                         <ArrowLeft className="w-5 h-5" />
                     </button>

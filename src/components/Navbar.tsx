@@ -1,27 +1,23 @@
 import React, { useState } from 'react';
 import { Github, Menu, X } from 'lucide-react';
+import { navigate, useRoute, type Page } from '../lib/router';
 
-interface NavbarProps {
-    onNavigate: (page: string) => void;
-    activePage?: string;
-}
+const NAV_LINKS: { page: Page; label: string }[] = [
+    { page: 'landing', label: 'Home' },
+    { page: 'about', label: 'About' },
+    { page: 'privacy', label: 'Privacy Policy' },
+    { page: 'contact', label: 'Contact' },
+    { page: 'support', label: 'Support' },
+];
 
-const Navbar: React.FC<NavbarProps> = ({ onNavigate, activePage }) => {
+const Navbar: React.FC = () => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const activePage = useRoute().page;
 
-    const handleNavigation = (page: string) => {
-        onNavigate(page);
+    const handleNavigation = (page: Page) => {
+        navigate(page);
         setIsMobileMenuOpen(false);
     };
-
-    const navLinks = [
-        { id: 'landing', label: 'Home' },
-        { id: 'result', label: 'My Strips' },
-        { id: 'about', label: 'About' },
-        { id: 'privacy', label: 'Privacy Policy' },
-        { id: 'contact', label: 'Contact' },
-        { id: 'support', label: 'Support' },
-    ];
 
     return (
         <nav className="relative z-50 pt-6 px-4 mb-8">
@@ -35,11 +31,11 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, activePage }) => {
 
                 {/* Desktop Menu */}
                 <div className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-500">
-                    {navLinks.map((link) => (
+                    {NAV_LINKS.map((link) => (
                         <button
-                            key={link.id}
-                            onClick={() => handleNavigation(link.id)}
-                            className={`hover:text-stone-900 transition-colors ${activePage === link.id || (link.id === 'landing' && activePage === 'home') ? 'text-blue-600 font-bold' : ''}`}
+                            key={link.page}
+                            onClick={() => handleNavigation(link.page)}
+                            className={`hover:text-stone-900 transition-colors ${activePage === link.page ? 'text-blue-600 font-bold' : ''}`}
                         >
                             {link.label.toLowerCase()}
                         </button>
@@ -71,11 +67,11 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, activePage }) => {
             {isMobileMenuOpen && (
                 <div className="absolute top-full left-0 w-full px-4 mt-2 md:hidden animate-in fade-in slide-in-from-top-2 duration-1500 origin-top">
                     <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 p-4 flex flex-col gap-2 overflow-hidden">
-                        {navLinks.map((link) => (
+                        {NAV_LINKS.map((link) => (
                             <button
-                                key={link.id}
-                                onClick={() => handleNavigation(link.id)}
-                                className={`p-4 rounded-2xl text-left font-medium transition-all ${activePage === link.id || (link.id === 'landing' && activePage === 'home')
+                                key={link.page}
+                                onClick={() => handleNavigation(link.page)}
+                                className={`p-4 rounded-2xl text-left font-medium transition-all ${activePage === link.page
                                     ? 'bg-blue-50 text-blue-600 shadow-sm'
                                     : 'hover:bg-stone-50 text-stone-600'
                                     }`}

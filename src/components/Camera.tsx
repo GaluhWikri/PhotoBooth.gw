@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { X, MoreHorizontal, Sparkles, Grid } from 'lucide-react';
 
-import { LayoutConfig } from './ChooseLayout';
+import type { LayoutConfig } from '../lib/layouts';
 
 interface CameraProps {
   onCapture: (photoDataUrl: string, filter: string) => void;

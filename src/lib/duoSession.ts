@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { pathFor } from './router';
 import type { PhotoShape } from '../components/PhotoStrip';
 
 // Jumlah foto per kolom pada layout Duo Split (2 kolom x 4 pose).
@@ -154,10 +155,5 @@ export const fetchDuoGuestColumn = async (sessionId: string): Promise<string[]> 
   return readPhotos((data as Record<string, unknown>).guest_photos);
 };
 
-export const buildDuoShareUrl = (sessionId: string): string => {
-  const url = new URL(window.location.href);
-  url.search = '';
-  url.hash = '';
-  url.searchParams.set('duo', sessionId);
-  return url.toString();
-};
+export const buildDuoShareUrl = (sessionId: string): string =>
+  new URL(pathFor('duo', { duoSessionId: sessionId }), window.location.origin).toString();

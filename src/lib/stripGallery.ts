@@ -1,4 +1,4 @@
-import type { LayoutType } from '../components/ChooseLayout';
+import type { LayoutType } from './layouts';
 
 const DB_NAME = 'gstudio';
 const DB_VERSION = 1;

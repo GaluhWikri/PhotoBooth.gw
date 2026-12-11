@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import Navbar from './Navbar';
 import { Heart, Copy, CheckCircle2 } from 'lucide-react';
 
-interface SupportProps {
-    onNavigate: (page: string) => void;
-}
-
-const Support: React.FC<SupportProps> = ({ onNavigate }) => {
+const Support: React.FC = () => {
     const [copied, setCopied] = useState(false);
 
     const accountNumber = "-";
@@ -33,7 +29,7 @@ const Support: React.FC<SupportProps> = ({ onNavigate }) => {
                 <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-purple-200/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
             </div>
 
-            <Navbar onNavigate={onNavigate} activePage="support" />
+            <Navbar />
 
             <div className="max-w-4xl mx-auto px-4 py-12 relative z-10">
                 {/* Header Section */}
