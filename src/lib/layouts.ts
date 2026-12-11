@@ -1,5 +1,7 @@
 import { supabase } from './supabaseClient';
 
+const STORAGE = 'https://jdpwcysfkjqvnjtmkmle.supabase.co/storage/v1/object/public';
+
 export type LayoutType = 'strip-2' | 'strip-4' | 'grid-4' | 'grid-6' | 'duo-4';
 
 export interface LayoutConfig {
@@ -22,7 +24,8 @@ export const DUO_LAYOUT: LayoutConfig = {
     photoCount: 8,
     aspectRatio: 2 / 3, // 4x6
     cssClass: 'duo-4',
-    previewImage: '/LayoutType/type 5.svg'
+    // Thumbnail dari Supabase Storage (bucket publik LayoutType/spotlight).
+    previewImage: `${STORAGE}/LayoutType/spotlight/type%205.png`
 };
 
 export const DEFAULT_LAYOUTS: LayoutConfig[] = [
