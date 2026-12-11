@@ -305,7 +305,7 @@ const BoothContent: React.FC<{
         <div className="mt-8 mb-4">
           <button
             onClick={() => navigate('layout-selection')}
-            className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
+            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
             <span className="font-medium">Back to Layouts</span>
@@ -387,14 +387,14 @@ const BoothContent: React.FC<{
                     <Camera className="w-5 h-5" />
                     {photos.length >= slotCount ? 'Photo Strip Ready' : `Take Photos (${photos.length}/${slotCount})`}
                   </button>
-                  <p className="mt-3 text-stone-400 text-sm pl-2">Click to start the camera sequence</p>
+                  <p className="mt-3 text-stone-500 text-sm pl-2">Click to start the camera sequence</p>
                 </div>
               )}
             </div>
 
             {!showCamera && photos.length < slotCount && (
               <div className="text-center lg:text-left mb-8 -mt-6">
-                <p className="text-sm text-stone-500 mb-2">Or upload existing photos</p>
+                <p className="text-sm text-stone-600 mb-2">Or upload existing photos</p>
                 <label className="inline-flex items-center gap-3 bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 px-6 py-3 rounded-full font-medium shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer">
                   <ImageIcon className="w-5 h-5" />
                   <span>Upload Photo</span>
@@ -409,7 +409,7 @@ const BoothContent: React.FC<{
                 <h3 className="text-lg font-semibold text-stone-800 flex items-center gap-2">
                   <Users className="w-5 h-5 text-blue-500" /> Duo Split
                 </h3>
-                <p className="text-sm text-stone-500">
+                <p className="text-sm text-stone-600">
                   Kolom 1 = fotomu. Bagikan link di bawah supaya orang lain mengisi kolom 2 dengan {DUO_SLOTS} fotonya.
                 </p>
 
@@ -562,7 +562,7 @@ const BoothContent: React.FC<{
                   </h3>
                   <div className="grid grid-cols-6 sm:grid-cols-8 gap-3 max-h-60 overflow-y-auto custom-scrollbar p-1">
                     {fetchedStickers.length === 0 ? (
-                      <p className="col-span-full text-center text-stone-400 text-sm">Loading stickers...</p>
+                      <p className="col-span-full text-center text-stone-500 text-sm">Loading stickers...</p>
                     ) : (
                       fetchedStickers.map(sticker => (
                         <button key={sticker.name} onClick={() => addSticker(sticker.url)} className="bg-white p-2 rounded-xl shadow-sm border border-stone-100 hover:border-blue-300 hover:shadow-md transition-all hover:-translate-y-1">
@@ -655,7 +655,7 @@ const PhotoBooth: React.FC = () => {
         <div className="relative min-h-screen bg-[#F0F7FF] pb-10">
           <AmbientBackground />
           <Navbar />
-          <div className="flex items-center justify-center gap-3 text-stone-500 py-24">
+          <div className="flex items-center justify-center gap-3 text-stone-600 py-24">
             <Loader2 className="w-5 h-5 animate-spin" /> Memuat layout...
           </div>
         </div>

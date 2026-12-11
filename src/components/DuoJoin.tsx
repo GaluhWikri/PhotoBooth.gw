@@ -155,7 +155,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
         <div className="mt-8 mb-4">
           <button
             onClick={() => navigate('landing')}
-            className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
+            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
             <span className="font-medium">Buat strip sendiri</span>
@@ -197,7 +197,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                   Retake
                 </button>
               </div>
-              <p className="mt-4 text-xs text-stone-400 text-center px-6">
+              <p className="mt-4 text-xs text-stone-600 text-center px-6">
                 Kolom 1 sudah diisi oleh pembuat link. Isi kolom 2 dengan {DUO_SLOTS} fotomu.
               </p>
             </div>
@@ -207,7 +207,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
           <div className="lg:col-span-7 order-2 space-y-6">
             <div>
               <h2 className="text-3xl font-serif text-stone-800 text-center lg:text-left mb-2">Isi Kolom 2</h2>
-              <p className="text-stone-500 text-center lg:text-left mb-8">
+              <p className="text-stone-600 text-center lg:text-left mb-8">
                 Ambil {DUO_SLOTS} foto, lalu strip gabungan langsung jadi.
               </p>
             </div>
@@ -225,11 +225,11 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
             )}
 
             {isLoading ? (
-              <div className="flex items-center gap-3 text-stone-500">
+              <div className="flex items-center gap-3 text-stone-600">
                 <Loader2 className="w-5 h-5 animate-spin" /> Memuat sesi Duo...
               </div>
             ) : isSaving ? (
-              <div className="flex items-center gap-3 text-stone-500">
+              <div className="flex items-center gap-3 text-stone-600">
                 <Loader2 className="w-5 h-5 animate-spin" /> Mengirim foto ke kolom 2...
               </div>
             ) : (
@@ -274,7 +274,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
 
                 {!showCamera && !complete && (
                   <div className="text-center lg:text-left">
-                    <p className="text-sm text-stone-500 mb-2">Atau unggah foto yang sudah ada</p>
+                    <p className="text-sm text-stone-600 mb-2">Atau unggah foto yang sudah ada</p>
                     <label className="inline-flex items-center gap-3 bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 px-6 py-3 rounded-full font-medium shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer">
                       <ImageIcon className="w-5 h-5" />
                       <span>Upload Photo</span>
@@ -293,7 +293,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                     </button>
                     <button
                       onClick={retake}
-                      className="inline-flex items-center gap-2 text-sm font-semibold text-stone-500 hover:text-stone-800"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900"
                     >
                       <RefreshCw className="w-4 h-4" /> Ganti foto kolom 2
                     </button>

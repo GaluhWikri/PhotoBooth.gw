@@ -75,7 +75,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
       <div className="relative min-h-screen bg-[#F0F7FF] pb-16">
         <AmbientBackground />
         <Navbar />
-        <div className="flex items-center justify-center gap-3 text-stone-500 py-24">
+        <div className="flex items-center justify-center gap-3 text-stone-600 py-24">
           <Loader2 className="w-5 h-5 animate-spin" /> Memuat strip...
         </div>
       </div>
@@ -91,7 +91,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
         <div className="mt-8 mb-4">
           <button
             onClick={() => navigate('layout-selection')}
-            className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
+            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
             <span className="font-medium">Buat strip baru</span>
@@ -102,7 +102,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
           <h1 className="text-4xl md:text-5xl font-serif text-stone-800 mb-3">
             {strip ? 'Your Photo Strip' : 'My Strips'}
           </h1>
-          <p className="text-stone-500 italic">
+          <p className="text-stone-600 italic">
             {strip
               ? 'Strip kamu sudah jadi — unduh atau buka lagi kapan saja.'
               : 'Belum ada strip yang jadi. Pilih layout dan mulai foto pertama kamu.'}
@@ -124,7 +124,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
             <div className="lg:col-span-5 space-y-6">
               <div className="bg-white/70 border border-white/60 rounded-3xl p-6 space-y-1">
                 <h2 className="text-2xl font-serif text-stone-800">{strip.layoutTitle}</h2>
-                <p className="text-sm text-stone-500">
+                <p className="text-sm text-stone-600">
                   {strip.photoCount} foto · {formatDate(strip.createdAt)}
                 </p>
               </div>
@@ -155,7 +155,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
                 </button>
               </div>
 
-              <p className="text-xs text-stone-400 leading-relaxed">
+              <p className="text-xs text-stone-600 leading-relaxed">
                 Strip tersimpan di browser ini (maksimal 8 strip terakhir). Menghapus data situs akan menghapus
                 riwayat ini.
               </p>
@@ -176,7 +176,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
           <div className="mt-16">
             <div className="flex items-end justify-between mb-6">
               <h2 className="text-2xl font-serif text-stone-800">Riwayat strip</h2>
-              <span className="text-sm text-stone-400">{gallery.length}/8 tersimpan</span>
+              <span className="text-sm text-stone-500">{gallery.length}/8 tersimpan</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -203,7 +203,7 @@ const StripResult: React.FC<StripResultProps> = ({ stripId }) => {
                   </button>
                   <div className="px-3 py-2">
                     <p className="text-xs font-semibold text-stone-700 truncate">{item.layoutTitle}</p>
-                    <p className="text-[11px] text-stone-400">{formatDate(item.createdAt)}</p>
+                    <p className="text-[11px] text-stone-600">{formatDate(item.createdAt)}</p>
                   </div>
                   <button
                     onClick={() => handleDelete(item.id)}
