@@ -86,13 +86,13 @@ const About: React.FC = () => {
                     </div>
 
                     <div className="md:col-span-6">
-                        <div className="panel rotate-1 p-4 transition-transform duration-500 hover:rotate-0">
+                        <div className="panel group rotate-1 p-4 transition-transform duration-500 hover:rotate-0">
                             <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-blue-100 via-sky-50 to-white">
                                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(37,99,235,0.18),transparent_55%)]" />
                                 <img
-                                    src="/Icon/icons8-web-camera-100.png"
-                                    alt="PhotoBooth Camera"
-                                    className="relative h-1/2 w-1/2 object-contain drop-shadow-xl"
+                                    src="/icon.svg"
+                                    alt="Photobooth app icon"
+                                    className="relative h-28 w-28 drop-shadow-[0_26px_48px_rgba(29,78,216,0.45)] transition-transform duration-500 group-hover:scale-105 md:h-32 md:w-32"
                                 />
                             </div>
                             <div className="flex items-center justify-between px-2 pb-1 pt-4">
