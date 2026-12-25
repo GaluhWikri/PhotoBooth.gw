@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Navbar from './Navbar';
-import { Heart, Copy, CheckCircle2 } from 'lucide-react';
+import AmbientBackground from './AmbientBackground';
+import { Heart, Copy, CheckCircle2, Coffee } from 'lucide-react';
 
 const Support: React.FC = () => {
     const [copied, setCopied] = useState(false);
@@ -21,142 +22,128 @@ const Support: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-pink-50 relative overflow-hidden">
-            {/* Animated Background Elements */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-20 left-10 w-64 h-64 bg-blue-200/30 rounded-full blur-3xl animate-pulse"></div>
-                <div className="absolute bottom-20 right-10 w-96 h-96 bg-pink-200/30 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-purple-200/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
-            </div>
+        <div className="relative min-h-screen overflow-hidden bg-[#F0F7FF] pb-20 text-stone-800">
+            <AmbientBackground />
 
             <Navbar />
 
-            <div className="max-w-4xl mx-auto px-4 py-12 relative z-10">
+            <main className="relative z-10 mx-auto max-w-4xl px-4">
                 {/* Header Section */}
-                <div className="text-center mb-12 animate-in fade-in slide-in-from-top duration-700">
-                    <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-pink-400 to-red-500 rounded-full mb-6 shadow-xl animate-heartbeat">
-                        <Heart className="w-10 h-10 text-white fill-white" />
+                <header className="pb-12 pt-4 text-center">
+                    <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-[0_18px_36px_-16px_rgba(37,99,235,0.9)]">
+                        <Heart className="h-6 w-6 fill-white animate-heartbeat" />
                     </div>
-                    <h1 className="text-5xl font-bold font-serif text-stone-800 mb-4">
+                    <span className="eyebrow">Support / Buy Me a Coffee</span>
+                    <h1 className="mt-4 font-serif text-5xl font-normal leading-[1.05] tracking-tight text-stone-900 md:text-6xl">
                         Support the Creator
                     </h1>
-                    <p className="text-lg text-stone-600 max-w-2xl mx-auto leading-relaxed">
-                        If you enjoy this PhotoBooth app and would like to support further development, you can donate via the account below. ❤️
+                    <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-stone-600">
+                        If you enjoy this PhotoBooth app and would like to support further development, you can donate via the account below.
                     </p>
-                </div>
+                </header>
 
                 {/* Main Card */}
-                <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl p-8 md:p-12 border border-white/50 mb-8 animate-in fade-in slide-in-from-bottom duration-700 delay-150">
+                <div className="panel mb-6 p-6 md:p-10">
                     {/* Bank Card Design */}
-                    <div className="relative mb-8">
-                        <div className="bg-gradient-to-br from-[#EF5A22] via-[#d94d1a] to-[#c34416] rounded-2xl p-8 shadow-2xl transform hover:scale-[1.02] transition-all duration-300">
-                            {/* Card Decoration */}
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
-                            <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full -ml-12 -mb-12"></div>
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#EF5A22] via-[#d94d1a] to-[#b83d12] p-6 shadow-[0_28px_50px_-24px_rgba(194,65,12,0.8)] md:p-8">
+                        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full border-[24px] border-white/10" />
+                        <div className="pointer-events-none absolute -bottom-20 -left-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
 
-                            <div className="relative z-10">
-                                {/* Bank Logo */}
-                                <div className="flex items-center gap-3 mb-8">
-                                    <div className="bg-white px-3 py-2 rounded-lg">
-                                        <img
-                                            src={bankLogoUrl}
-                                            alt="BNI Logo"
-                                            className="h-8 w-auto object-contain"
-                                        />
-                                    </div>
-                                    <div className="flex-1">
-                                        <p className="text-white text-lg font-bold tracking-wide">
-                                            BANK NEGARA INDONESIA
-                                        </p>
-                                    </div>
+                        <div className="relative z-10">
+                            {/* Bank Logo */}
+                            <div className="mb-8 flex items-center gap-3">
+                                <div className="rounded-xl bg-white px-3 py-2">
+                                    <img
+                                        src={bankLogoUrl}
+                                        alt="BNI Logo"
+                                        className="h-8 w-auto object-contain"
+                                    />
                                 </div>
-
-                                {/* Account Number */}
-                                <div className="mb-6">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-white/70 text-sm font-medium tracking-wide">Account Number</span>
-                                        <button
-                                            onClick={handleCopy}
-                                            className="flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg transition-all duration-200 group"
-                                        >
-                                            {copied ? (
-                                                <>
-                                                    <CheckCircle2 className="w-4 h-4 text-green-300" />
-                                                    <span className="text-green-300 text-xs font-semibold">Copied!</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Copy className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
-                                                    <span className="text-white text-xs font-semibold">Copy</span>
-                                                </>
-                                            )}
-                                        </button>
-                                    </div>
-                                    <p className="text-white text-3xl md:text-4xl font-bold tracking-wider font-mono">
-                                        {accountNumber}
+                                <div className="flex-1">
+                                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-white/80">
+                                        BANK NEGARA INDONESIA
                                     </p>
                                 </div>
+                            </div>
 
-                                {/* Account Name */}
-                                <div>
-                                    <p className="text-white/70 text-sm font-medium tracking-wide mb-1">Account Name</p>
-                                    <p className="text-white text-xl font-semibold tracking-wide">
-                                        a.n {accountName}
-                                    </p>
+                            {/* Account Number */}
+                            <div className="mb-6">
+                                <div className="mb-2 flex items-center justify-between gap-3">
+                                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/70">Account Number</span>
+                                    <button
+                                        type="button"
+                                        onClick={handleCopy}
+                                        className="group flex items-center gap-2 rounded-full bg-white/20 px-3.5 py-1.5 backdrop-blur-sm transition-all duration-200 hover:bg-white/30 active:scale-95"
+                                    >
+                                        {copied ? (
+                                            <>
+                                                <CheckCircle2 className="h-4 w-4 text-green-200" />
+                                                <span className="text-xs font-semibold text-green-100">Copied!</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="h-4 w-4 text-white transition-transform group-hover:scale-110" />
+                                                <span className="text-xs font-semibold text-white">Copy</span>
+                                            </>
+                                        )}
+                                    </button>
                                 </div>
+                                <p className="font-mono text-3xl font-medium tracking-[0.18em] text-white md:text-4xl">
+                                    {accountNumber}
+                                </p>
+                            </div>
+
+                            {/* Account Name */}
+                            <div>
+                                <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.22em] text-white/70">Account Name</p>
+                                <p className="text-lg font-semibold tracking-wide text-white md:text-xl">
+                                    a.n {accountName}
+                                </p>
                             </div>
                         </div>
                     </div>
 
                     {/* Additional Info */}
-                    <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-6 border border-amber-200/50">
-                        <div className="flex items-start gap-4">
-                            <div className="flex-shrink-0">
-                                <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center p-2">
-                                    <img
-                                        src="https://cdn-icons-png.freepik.com/512/924/924514.png"
-                                        alt="Coffee"
-                                        className="w-full h-full object-contain"
-                                    />
-                                </div>
-                            </div>
-                            <div className="flex-1">
-                                <h4 className="text-lg font-bold text-stone-800 mb-2">Thank you so much!</h4>
-                                <p className="text-stone-600 leading-relaxed">
-                                    If you liked this project and want to show support, you can treat me to a cup of coffee.
-                                    It’s great fuel to keep me energized and building more useful projects!☕✨
-                                </p>
-                            </div>
+                    <div className="mt-6 flex items-start gap-4 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                            <Coffee className="h-5 w-5" />
+                        </div>
+                        <div className="flex-1">
+                            <h4 className="text-base font-semibold text-stone-900">Thank you so much!</h4>
+                            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+                                If you liked this project and want to show support, you can treat me to a cup of coffee.
+                                It's great fuel to keep me energized and building more useful projects!
+                            </p>
                         </div>
                     </div>
                 </div>
 
                 {/* Bank Details Summary */}
-                <div className="bg-white/60 backdrop-blur-md rounded-2xl p-6 border border-white/50 animate-in fade-in slide-in-from-bottom duration-700 delay-300">
-                    <h3 className="text-lg font-bold text-stone-800 mb-4 text-center">Informasi Transfer</h3>
-                    <div className="grid md:grid-cols-3 gap-4 text-center">
-                        <div className="bg-white/80 rounded-xl p-4 border border-stone-100">
-                            <p className="text-xs text-stone-500 mb-1 font-medium">Bank</p>
-                            <p className="text-sm font-bold text-stone-800">{bankName}</p>
+                <div className="panel p-6 md:p-7">
+                    <h3 className="mb-5 text-center font-serif text-2xl text-stone-900">Informasi Transfer</h3>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="rounded-2xl border border-stone-100 bg-stone-50/80 p-4 text-center">
+                            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-stone-500">Bank</p>
+                            <p className="text-sm font-semibold text-stone-800">{bankName}</p>
                         </div>
-                        <div className="bg-white/80 rounded-xl p-4 border border-stone-100">
-                            <p className="text-xs text-stone-500 mb-1 font-medium">Nomor Rekening</p>
-                            <p className="text-sm font-bold text-stone-800 font-mono">{accountNumber}</p>
+                        <div className="rounded-2xl border border-stone-100 bg-stone-50/80 p-4 text-center">
+                            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-stone-500">Nomor Rekening</p>
+                            <p className="font-mono text-sm font-semibold text-stone-800">{accountNumber}</p>
                         </div>
-                        <div className="bg-white/80 rounded-xl p-4 border border-stone-100">
-                            <p className="text-xs text-stone-500 mb-1 font-medium">Atas Nama</p>
-                            <p className="text-sm font-bold text-stone-800">{accountName}</p>
+                        <div className="rounded-2xl border border-stone-100 bg-stone-50/80 p-4 text-center">
+                            <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-stone-500">Atas Nama</p>
+                            <p className="text-sm font-semibold text-stone-800">{accountName}</p>
                         </div>
                     </div>
                 </div>
 
                 {/* Footer Message */}
-                <div className="text-center mt-12 animate-in fade-in duration-700 delay-500">
-                    <p className="text-stone-500 text-sm">
-                        Made with <Heart className="w-4 h-4 inline text-red-500 fill-red-500 animate-heartbeat" /> by {accountName}
+                <div className="mt-10 text-center">
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-stone-500">
+                        Made with <Heart className="h-3.5 w-3.5 fill-red-400 text-red-400 animate-heartbeat" /> by {accountName}
                     </p>
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Navbar from './Navbar';
-import { Camera, Heart, Shield, Users, ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
+import { Camera, Heart, Shield, Users, ChevronDown, HelpCircle } from 'lucide-react';
 
 const About: React.FC = () => {
     const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
@@ -33,40 +33,49 @@ const About: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F0F7FF] pb-20">
+        <div className="relative min-h-screen overflow-hidden bg-[#F0F7FF] pb-24 text-stone-800">
+            <div className="pointer-events-none absolute -left-32 top-40 h-80 w-80 rounded-full bg-sky-200/40 blur-[100px]" />
+            <div className="pointer-events-none absolute -right-32 top-1/3 h-96 w-96 rounded-full bg-blue-300/25 blur-[120px]" />
+
             <Navbar />
 
-            <div className="max-w-5xl mx-auto px-6 mt-12">
-                <div className="text-center mb-16">
-                    <h1 className="text-4xl font-serif font-bold text-stone-900 mb-4">About PhotoBooth</h1>
-                    <p className="text-stone-600 max-w-2xl mx-auto">
+            <main className="relative z-10 mx-auto max-w-5xl px-6">
+                <header className="pb-16 pt-4 text-center">
+                    <span className="eyebrow">About / Our Story</span>
+                    <h1 className="mt-4 font-serif text-5xl font-normal leading-[1.05] tracking-tight text-stone-900 md:text-6xl">
+                        About Photobooth
+                    </h1>
+                    <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-stone-600">
                         Capturing moments, creating memories. We bring the fun of traditional photobooths to the digital world.
                     </p>
-                </div>
+                </header>
 
                 {/* Features Grid */}
-                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
+                <div className="mb-24 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                         { icon: Camera, title: 'High Quality', desc: 'Crystal clear photo capture' },
                         { icon: Users, title: 'Shareable', desc: 'Easy sharing with friends' },
                         { icon: Heart, title: 'Made with Love', desc: 'Crafted for best experience' },
                         { icon: Shield, title: 'Privacy First', desc: 'Your photos stay locally' },
                     ].map((feature, i) => (
-                        <div key={i} className="bg-white p-6 rounded-3xl shadow-sm border border-stone-100 hover:shadow-md transition-all text-center group">
-                            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                                <feature.icon className="w-6 h-6" />
+                        <div key={i} className="panel group p-6 transition-transform duration-300 hover:-translate-y-1">
+                            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 transition-colors duration-300 group-hover:bg-blue-600 group-hover:text-white">
+                                <feature.icon className="h-5 w-5" />
                             </div>
-                            <h3 className="font-bold text-stone-800 mb-2">{feature.title}</h3>
-                            <p className="text-stone-500 text-sm">{feature.desc}</p>
+                            <h3 className="text-base font-semibold text-stone-900">{feature.title}</h3>
+                            <p className="mt-1.5 text-sm leading-relaxed text-stone-500">{feature.desc}</p>
                         </div>
                     ))}
                 </div>
 
                 {/* Main Content */}
-                <div className="grid md:grid-cols-2 gap-12 items-center mb-24">
-                    <div className="space-y-6">
-                        <h2 className="text-3xl font-serif font-bold text-stone-900">Our Story</h2>
-                        <div className="space-y-4 text-stone-600 leading-relaxed">
+                <div className="mb-24 grid items-center gap-10 md:grid-cols-12">
+                    <div className="md:col-span-6">
+                        <span className="eyebrow">The Story</span>
+                        <h2 className="mt-3 font-serif text-4xl font-normal leading-[1.1] tracking-tight text-stone-900">
+                            Our Story
+                        </h2>
+                        <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-stone-600">
                             <p>
                                 Started as a passion project, PhotoBooth was created to bridge the gap between physical memory-making and digital convenience. We wanted to recreate that feeling of squeezing into a booth with friends, making silly faces, and waiting for the strip to print.
                             </p>
@@ -76,59 +85,73 @@ const About: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="relative">
-                        <div className="absolute -inset-4 bg-gradient-to-tr from-blue-200 to-blue-200 rounded-[2.5rem] rotate-3 blur-lg opacity-60"></div>
-                        <div className="relative bg-white p-8 rounded-[2rem] shadow-xl border border-stone-100">
-                            <div className="aspect-[4/3] bg-stone-100 rounded-2xl overflow-hidden mb-6 relative group flex items-center justify-center">
+                    <div className="md:col-span-6">
+                        <div className="panel rotate-1 p-4 transition-transform duration-500 hover:rotate-0">
+                            <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-blue-100 via-sky-50 to-white">
+                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(37,99,235,0.18),transparent_55%)]" />
                                 <img
                                     src="/Icon/icons8-web-camera-100.png"
                                     alt="PhotoBooth Camera"
-                                    className="w-1/2 h-1/2 object-contain opacity-90"
+                                    className="relative h-1/2 w-1/2 object-contain drop-shadow-xl"
                                 />
                             </div>
-                            <div className="flex gap-4">
-                                <div className="h-4 w-1/3 bg-stone-100 rounded-full"></div>
-                                <div className="h-4 w-1/3 bg-stone-100 rounded-full"></div>
+                            <div className="flex items-center justify-between px-2 pb-1 pt-4">
+                                <span className="font-serif text-lg text-stone-900">G.Studio</span>
+                                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-stone-400">
+                                    EST. 2025 / Bandung
+                                </span>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* FAQ Section */}
-                <div className="max-w-3xl mx-auto">
-                    <div className="text-center mb-10">
-                        <div className="inline-flex items-center justify-center p-3 bg-blue-100 text-blue-600 rounded-2xl mb-4">
-                            <HelpCircle className="w-6 h-6" />
+                <div className="mx-auto max-w-3xl">
+                    <div className="mb-10 text-center">
+                        <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-[0_14px_28px_-12px_rgba(37,99,235,0.85)]">
+                            <HelpCircle className="h-5 w-5" />
                         </div>
-                        <h2 className="text-3xl font-serif font-bold text-stone-900 mb-2">Frequently Asked Questions</h2>
-                        <p className="text-stone-500">Everything you need to know about PhotoBooth.</p>
+                        <h2 className="font-serif text-4xl font-normal leading-[1.1] tracking-tight text-stone-900">
+                            Frequently Asked Questions
+                        </h2>
+                        <p className="mt-3 text-[15px] text-stone-500">Everything you need to know about PhotoBooth.</p>
                     </div>
 
-                    <div className="space-y-4">
-                        {faqs.map((faq, index) => (
-                            <div key={index} className="bg-white rounded-2xl border border-stone-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                <button
-                                    onClick={() => toggleFaq(index)}
-                                    className="w-full flex items-center justify-between p-6 text-left focus:outline-none"
-                                >
-                                    <span className="font-semibold text-stone-800 text-lg">{faq.question}</span>
-                                    {openFaqIndex === index ? (
-                                        <ChevronUp className="w-5 h-5 text-stone-400" />
-                                    ) : (
-                                        <ChevronDown className="w-5 h-5 text-stone-400" />
-                                    )}
-                                </button>
+                    <div className="space-y-3">
+                        {faqs.map((faq, index) => {
+                            const isOpen = openFaqIndex === index;
+                            return (
                                 <div
-                                    className={`px-6 text-stone-600 leading-relaxed overflow-hidden transition-all duration-300 ease-in-out ${openFaqIndex === index ? 'max-h-40 opacity-100 pb-6' : 'max-h-0 opacity-0'
+                                    key={index}
+                                    className={`overflow-hidden rounded-2xl border transition-all duration-300 ${isOpen
+                                        ? 'border-blue-200 bg-white shadow-[0_24px_50px_-32px_rgba(37,99,235,0.55)]'
+                                        : 'border-white/70 bg-white/75 hover:border-white hover:bg-white'
                                         }`}
                                 >
-                                    {faq.answer}
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleFaq(index)}
+                                        aria-expanded={isOpen}
+                                        className="flex w-full items-center justify-between gap-4 p-5 text-left focus:outline-none md:p-6"
+                                    >
+                                        <span className="text-[15px] font-semibold text-stone-900 md:text-base">
+                                            {faq.question}
+                                        </span>
+                                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${isOpen ? 'rotate-180 bg-blue-600 text-white' : 'bg-stone-100 text-stone-500'}`}>
+                                            <ChevronDown className="h-4 w-4" />
+                                        </span>
+                                    </button>
+                                    <div
+                                        className={`overflow-hidden px-5 text-sm leading-relaxed text-stone-600 transition-all duration-300 ease-in-out md:px-6 ${isOpen ? 'max-h-60 pb-6 opacity-100' : 'max-h-0 opacity-0'}`}
+                                    >
+                                        {faq.answer}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

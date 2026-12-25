@@ -2,28 +2,68 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Base styles */
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    background-color: #F0F7FF;
+    color: #1c1917;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100%;
+    width: 100%;
+  }
+
+  ::selection {
+    background: #bfdbfe;
+    color: #1e3a8a;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+  }
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  font-family: 'Averia Serif Libre', serif;
-}
+@layer components {
+  /* Shape rule: panels 32px, inner tiles 16px, interactive controls full pill. */
+  .panel {
+    @apply rounded-[2rem] border border-white/70 bg-white/75 backdrop-blur-xl shadow-[0_28px_70px_-36px_rgba(37,99,235,0.45)];
+  }
 
-#root {
-  height: 100%;
-  width: 100%;
-}
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.24em] text-blue-600;
+  }
 
-/* Smooth transitions */
-button,
-.photo-slot {
-  transition: all 0.2s ease-out;
+  .section-label {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-3.5 text-sm font-semibold text-white shadow-[0_18px_38px_-16px_rgba(37,99,235,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:shadow-none disabled:translate-y-0;
+  }
+
+  .btn-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-stone-200/90 bg-white/90 px-6 py-3 text-sm font-semibold text-stone-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:bg-white active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:translate-y-0;
+  }
+
+  .field {
+    @apply w-full rounded-2xl border border-stone-200 bg-stone-50/80 px-4 py-3 text-sm text-stone-800 placeholder:text-stone-400 transition-all duration-200 focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100;
+  }
 }
 
 /* Mirror effect for camera */
@@ -41,32 +81,30 @@ button,
   height: 200px;
 }
 
-/* Custom Animations */
-@keyframes float {
-  0% {
-    transform: translateY(0px) rotate(-6deg);
-  }
-
-  50% {
-    transform: translateY(-20px) rotate(-6deg);
-  }
-
-  100% {
-    transform: translateY(0px) rotate(-6deg);
-  }
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
 }
 
-@keyframes float-right {
-  0% {
-    transform: translateY(0px) rotate(6deg);
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+/* Custom Animations */
+@keyframes float {
+
+  0%,
+  100% {
+    translate: 0 0;
   }
 
   50% {
-    transform: translateY(-12px) rotate(6deg);
-  }
-
-  100% {
-    transform: translateY(0px) rotate(6deg);
+    translate: 0 -14px;
   }
 }
 
@@ -75,7 +113,8 @@ button,
 }
 
 .animate-float-delayed {
-  animation: float-right 7s ease-in-out infinite;
+  animation: float 7s ease-in-out infinite;
+  animation-delay: -2s;
 }
 
 @keyframes fade-in {
@@ -140,4 +179,16 @@ button,
 
 .animate-heartbeat {
   animation: heartbeat 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -221,13 +221,13 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
       <Navbar />
 
       <div className="relative z-10 max-w-6xl mx-auto px-4">
-        <div className="mt-8 mb-4">
+        <div className="mt-6 mb-4">
           <button
             onClick={() => navigate('landing')}
-            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
+            className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-white/70 hover:text-stone-900"
           >
-            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium">Buat strip sendiri</span>
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+            <span>Buat strip sendiri</span>
           </button>
         </div>
 
@@ -235,7 +235,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
           {/* Preview strip */}
           <div className="lg:col-span-5 order-1">
             <div className="sticky top-24 flex flex-col items-center">
-              <div className="relative shadow-2xl rounded-sm overflow-hidden border-[6px] border-white w-[300px] lg:w-[320px]">
+              <div className="relative w-[300px] overflow-hidden rounded-2xl border-[6px] border-white shadow-[0_36px_80px_-36px_rgba(30,64,175,0.55)] lg:w-[320px]">
                 <PhotoStrip
                   ref={stripRef}
                   photos={stripPhotos}
@@ -255,14 +255,14 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                 <button
                   onClick={handleDownload}
                   disabled={!complete}
-                  className="px-6 py-2 rounded-full bg-blue-400 text-white font-semibold hover:bg-blue-500 transition-colors shadow-md disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="btn-primary px-5 py-2.5"
                 >
                   <Download className="w-4 h-4" /> Download
                 </button>
                 <button
                   onClick={retake}
                   disabled={guestPhotos.length === 0}
-                  className="px-6 py-2 rounded-full bg-red-100 text-red-500 font-semibold hover:bg-red-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-600 transition-all duration-200 hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Retake
                 </button>
@@ -277,7 +277,9 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
           <div className="lg:col-span-7 order-2 space-y-6">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                <h2 className="text-3xl font-serif text-stone-800 text-center lg:text-left">Isi Kolom 2</h2>
+                <h2 className="text-center font-serif text-4xl font-normal leading-[1.05] tracking-tight text-stone-900 lg:text-left">
+                  Isi Kolom 2
+                </h2>
                 <div className="flex items-center gap-2">
                   <span
                     className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold ${
@@ -372,7 +374,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                     <button
                       onClick={() => setShowCamera(true)}
                       disabled={complete}
-                      className="inline-flex items-center gap-3 bg-stone-800 hover:bg-black text-white px-8 py-4 rounded-full font-bold shadow-lg transition-all hover:scale-105 active:scale-95 disabled:bg-stone-300 disabled:cursor-not-allowed"
+                      className="btn-primary px-8 py-4"
                     >
                       <Camera className="w-5 h-5" />
                       {complete ? 'Kolom 2 lengkap' : `Ambil Foto (${guestPhotos.length}/${DUO_SLOTS})`}
@@ -383,7 +385,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                 {!showCamera && !complete && (
                   <div className="text-center lg:text-left">
                     <p className="text-sm text-stone-600 mb-2">Atau unggah foto yang sudah ada</p>
-                    <label className="inline-flex items-center gap-3 bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 px-6 py-3 rounded-full font-medium shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer">
+                    <label className="btn-soft cursor-pointer">
                       <ImageIcon className="w-5 h-5" />
                       <span>Upload Photo</span>
                       <input type="file" className="hidden" accept="image/*" onChange={handleUpload} />
@@ -395,7 +397,7 @@ const DuoJoin: React.FC<DuoJoinProps> = ({ sessionId, onFinish }) => {
                   <div className="flex flex-wrap items-center gap-4">
                     <button
                       onClick={handleViewResult}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-500 text-white font-semibold shadow-lg hover:bg-blue-600 transition-colors"
+                      className="btn-primary px-6 py-3"
                     >
                       <Sparkles className="w-4 h-4" /> Lihat hasil strip
                     </button>

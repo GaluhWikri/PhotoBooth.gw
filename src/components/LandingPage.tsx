@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect, useState } from 'react';
 import Navbar from './Navbar';
-import { Camera } from 'lucide-react';
+import { Camera, Instagram } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { navigate } from '../lib/router';
 
@@ -26,7 +26,7 @@ const LandingPage: React.FC = () => {
                     console.warn('LandingPage: Supabase stickers fetch error or empty, using local fallback.');
                     setStickerUrls(localStickerNames.map(name => `/Stickers/${name}`));
                 } else {
-                    setStickerUrls(stickersData.map((item: any) => item.url));
+                    setStickerUrls(stickersData.map((item: { url: string }) => item.url));
                 }
 
                 // Fetch Layouts
@@ -39,7 +39,7 @@ const LandingPage: React.FC = () => {
                     console.warn('LandingPage: Layouts fetch error or empty.');
                     setLayoutImages([]);
                 } else {
-                    setLayoutImages(layoutsData.map((item: any) => item.preview_image_url));
+                    setLayoutImages(layoutsData.map((item: { preview_image_url: string }) => item.preview_image_url));
                 }
             } catch (err) {
                 console.warn('LandingPage: Fetch failed, using fallback.', err);
@@ -66,19 +66,21 @@ const LandingPage: React.FC = () => {
     }, [stickerUrls]);
 
     return (
-        <div className="min-h-screen relative overflow-hidden bg-[#F0F7FF] text-stone-800 font-sans selection:bg-blue-200">
+        <div className="relative min-h-screen overflow-hidden bg-[#F0F7FF] font-sans text-stone-800 selection:bg-blue-200">
 
             {/* Background Gradients */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] md:w-[1200px] md:h-[600px] bg-blue-600/50 rounded-full blur-[100px] pointer-events-none animate-breathe" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[820px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/25 blur-[120px] animate-breathe md:h-[560px] md:w-[1100px]" />
+            <div className="pointer-events-none absolute -left-32 top-24 h-72 w-72 rounded-full bg-sky-200/50 blur-[90px]" />
+            <div className="pointer-events-none absolute -right-32 bottom-16 h-80 w-80 rounded-full bg-indigo-200/40 blur-[100px]" />
 
             {/* Random Sticker Background */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
                 {randomStickers.map((sticker, index) => (
                     <img
                         key={index}
                         src={sticker.src}
                         alt="decorative sticker"
-                        className="absolute opacity-0 hover:opacity-100 transition-opacity duration-500 will-change-transform animate-fade-in-subtle"
+                        className="absolute opacity-0 transition-opacity duration-500 will-change-transform animate-fade-in-subtle"
                         style={{
                             top: `${sticker.top}%`,
                             left: `${sticker.left}%`,
@@ -96,86 +98,79 @@ const LandingPage: React.FC = () => {
             <Navbar />
 
             {/* Hero Content */}
-            <div className="relative z-10 flex flex-col items-center justify-center min-h-[85vh] text-center px-4 pb-20">
-
+            <main className="relative z-10 flex min-h-[78vh] flex-col items-center justify-center px-4 pb-24 pt-4 text-center">
 
                 {/* Main Title Area */}
-                <div className="relative mb-6">
-                    <span className="absolute -left-24 top-1/2 -translate-y-1/2 text-sm font-semibold tracking-[0.2em] text-stone-1000 hidden lg:block">EST</span>
-                    <h1 className="text-6xl md:text-8xl lg:text-9xl font-serif text-stone-900 tracking-[-0.02em]">photobooth</h1>
-                    <span className="absolute -right-24 top-1/2 -translate-y-1/2 text-sm font-semibold tracking-[0.2em] text-stone-1000 hidden lg:block">2025</span>
+                <div className="relative mb-7">
+                    <span className="absolute -left-24 top-1/2 hidden -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.35em] text-stone-400 lg:block">EST.</span>
+                    <h1 className="font-serif text-[clamp(4rem,12vw,9.5rem)] font-normal leading-[0.95] tracking-[-0.02em] text-stone-900">photobooth</h1>
+                    <span className="absolute -right-24 top-1/2 hidden -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.35em] text-stone-400 lg:block">2025</span>
                 </div>
 
-                <p className="text-stone-900 max-w-md mx-auto mb-12 text-sm md:text-base font-medium leading-relaxed">
-                    Keep the memory. Hold the magic.<br /> Remember the love.
+                <p className="mx-auto mb-10 max-w-md text-[15px] font-medium leading-relaxed text-stone-600 md:text-base">
+                    Keep the memory. Hold the magic.<br />Remember the love.
                 </p>
 
                 <button
                     onClick={() => navigate('layout-selection')}
-                    className="group relative bg-[#2563EB] hover:bg-[#1d4ed8] text-white px-10 py-4 rounded-3xl font-bold shadow-xl shadow-blue-500/20 active:scale-95 flex items-center gap-2 text-lg overflow-hidden transition-colors"
+                    className="btn-primary group px-10 py-4 text-base"
                 >
-                    <span className="relative z-10">START</span>
-                    <Camera className="w-5 h-5 relative z-10 group-hover:rotate-12 transition-transform" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    START
+                    <Camera className="h-5 w-5 transition-transform duration-300 group-hover:-rotate-6" />
                 </button>
-            </div>
+            </main>
 
             {/* Floating Layouts - 4 Total (2 Left, 2 Right) */}
-
-            {/* Top Left Layout */}
             {layoutImages.length >= 1 && (
-                <div className="opacity-0 animate-fade-in-up">
-                    <div className="absolute top-[25%] left-[2%] md:left-[5%] xl:left-[8%] -translate-y-1/2 -rotate-6 scale-[0.35] md:scale-75 lg:scale-90 animate-float-slow pointer-events-none hover:scale-100 transition-transform duration-500 z-0 shadow-2xl">
-                        <img
-                            src={layoutImages[3]}
-                            alt="Layout 1"
-                            className="w-auto h-[200px] md:h-[350px] object-contain rounded-sm transition-all duration-700"
-                        />
-                    </div>
+                <div className="pointer-events-none absolute left-[10%] top-[20%] z-0 -translate-x-1/2 -translate-y-1/2 -rotate-6 animate-fade-in-up opacity-0 md:top-[33%] lg:left-[9%] lg:top-[37.5%]">
+                    <img
+                        src={layoutImages[3]}
+                        alt="Layout 1"
+                        className="h-[110px] w-auto animate-float-slow rounded-xl object-contain drop-shadow-[0_24px_40px_rgba(30,64,175,0.35)] sm:h-[150px] md:h-[32vh] lg:h-[min(48vh,23vw)]"
+                    />
                 </div>
             )}
 
-            {/* Bottom Left Layout */}
             {layoutImages.length >= 2 && (
-                <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                    <div className="absolute top-[53%] left-[8%] md:left-[12%] xl:left-[15%] -translate-y-1/2 rotate-3 scale-[0.3] md:scale-[0.65] lg:scale-75 animate-float-delayed pointer-events-none hover:scale-90 transition-transform duration-500 z-0 shadow-2xl">
-                        <img
-                            src={layoutImages[1]}
-                            alt="Layout 2"
-                            className="w-auto h-[180px] md:h-[320px] object-contain rounded-sm transition-all duration-700"
-                        />
-                    </div>
+                <div className="pointer-events-none absolute left-[18%] top-[75%] z-0 -translate-x-1/2 -translate-y-1/2 rotate-3 animate-fade-in-up opacity-0 md:top-[73%] lg:top-[71.5%]" style={{ animationDelay: '0.2s' }}>
+                    <img
+                        src={layoutImages[1]}
+                        alt="Layout 2"
+                        className="h-[100px] w-auto animate-float-delayed rounded-xl object-contain drop-shadow-[0_24px_40px_rgba(30,64,175,0.35)] sm:h-[140px] md:h-[30vh] lg:h-[min(45vh,22vw)]"
+                    />
                 </div>
             )}
 
-            {/* Top Right Layout */}
             {layoutImages.length >= 3 && (
-                <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                    <div className="absolute top-[25%] right-[2%] md:right-[5%] xl:right-[8%] -translate-y-1/2 rotate-6 scale-[0.35] md:scale-75 lg:scale-90 animate-float-slow pointer-events-none hover:scale-100 transition-transform duration-500 z-0 shadow-2xl">
-                        <img
-                            src={layoutImages[2]}
-                            alt="Layout 3"
-                            className="w-auto h-[200px] md:h-[350px] object-contain rounded-sm transition-all duration-700"
-                        />
-                    </div>
+                <div className="pointer-events-none absolute right-[10%] top-[20%] z-0 translate-x-1/2 -translate-y-1/2 rotate-6 animate-fade-in-up opacity-0 md:top-[33%] lg:right-[9%] lg:top-[37.5%]" style={{ animationDelay: '0.4s' }}>
+                    <img
+                        src={layoutImages[2]}
+                        alt="Layout 3"
+                        className="h-[110px] w-auto animate-float-slow rounded-xl object-contain drop-shadow-[0_24px_40px_rgba(30,64,175,0.35)] sm:h-[150px] md:h-[32vh] lg:h-[min(48vh,23vw)]"
+                    />
                 </div>
             )}
 
-            {/* Bottom Right Layout */}
             {layoutImages.length >= 4 && (
-                <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
-                    <div className="absolute top-[50%] right-[8%] md:right-[12%] xl:right-[15%] -translate-y-1/2 -rotate-3 scale-[0.3] md:scale-[0.65] lg:scale-75 animate-float-delayed pointer-events-none hover:scale-90 transition-transform duration-500 z-0 shadow-2xl">
-                        <img
-                            src={layoutImages[0]}
-                            alt="Layout 4"
-                            className="w-auto h-[180px] md:h-[320px] object-contain rounded-sm transition-all duration-700"
-                        />
-                    </div>
+                <div className="pointer-events-none absolute right-[18%] top-[75%] z-0 translate-x-1/2 -translate-y-1/2 -rotate-3 animate-fade-in-up opacity-0 md:top-[70%] lg:top-[69.5%]" style={{ animationDelay: '0.6s' }}>
+                    <img
+                        src={layoutImages[0]}
+                        alt="Layout 4"
+                        className="h-[100px] w-auto animate-float-delayed rounded-xl object-contain drop-shadow-[0_24px_40px_rgba(30,64,175,0.35)] sm:h-[140px] md:h-[30vh] lg:h-[min(45vh,22vw)]"
+                    />
                 </div>
             )}
 
-            <div className="absolute bottom-4 left-0 w-full text-center text-[15px] text-stone-700/50">
-                Follow me on instagram <a href="https://instagram.com/galuh.wikri" target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-blue-400 transition-colors">@galuh.wikri</a>
+            <div className="absolute bottom-5 left-0 z-10 w-full px-4 text-center">
+                <a
+                    href="https://instagram.com/galuh.wikri"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-stone-500 backdrop-blur-md transition-colors hover:text-blue-600"
+                >
+                    <Instagram className="h-3.5 w-3.5" />
+                    Follow on instagram <span className="font-medium text-stone-800">@galuh.wikri</span>
+                </a>
             </div>
 
         </div>

@@ -329,13 +329,13 @@ const BoothContent: React.FC<{
 
       <div className="relative z-10 max-w-6xl mx-auto px-4">
 
-        <div className="mt-8 mb-4">
+        <div className="mt-6 mb-4">
           <button
             onClick={() => navigate('layout-selection')}
-            className="inline-flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors group px-4 py-2 rounded-full hover:bg-stone-100"
+            className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-white/70 hover:text-stone-900"
           >
-            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium">Back to Layouts</span>
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+            <span>Back to Layouts</span>
           </button>
         </div>
 
@@ -344,7 +344,7 @@ const BoothContent: React.FC<{
           {/* Left Column: Preview */}
           <div className="lg:col-span-5 order-1 lg:order-1">
             <div className="sticky top-24 flex flex-col items-center">
-              <div className={`relative transform transition-all duration-300 hover:scale-[1.02] shadow-2xl rounded-sm overflow-hidden border-[6px] border-white ${layout.type.startsWith('grid') || isDuo ? 'w-[300px] lg:w-[320px]' : 'w-[160px] lg:w-[200px]'}`}>
+              <div className={`relative overflow-hidden rounded-2xl border-[6px] border-white shadow-[0_36px_80px_-36px_rgba(30,64,175,0.55)] transition-all duration-300 hover:scale-[1.02] ${layout.type.startsWith('grid') || isDuo ? 'w-[300px] lg:w-[320px]' : 'w-[160px] lg:w-[200px]'}`}>
                 <PhotoStrip
                   ref={stripRef}
                   photos={stripPhotos}
@@ -363,11 +363,11 @@ const BoothContent: React.FC<{
                 <button
                   onClick={handleDownload}
                   disabled={photos.length < slotCount || (isDuo && !duoReady)}
-                  className="px-6 py-2 rounded-full bg-blue-400 text-white font-semibold hover:bg-blue-500 transition-colors shadow-md disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="btn-primary px-5 py-2.5"
                 >
                   <Download className="w-4 h-4" /> Download
                 </button>
-                <button onClick={resetPhotos} className="px-6 py-2 rounded-full bg-red-100 text-red-500 font-semibold hover:bg-red-200 transition-colors">
+                <button onClick={resetPhotos} className="inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-600 transition-all duration-200 hover:bg-red-100 active:scale-[0.98]">
                   Retake
                 </button>
               </div>
@@ -384,12 +384,17 @@ const BoothContent: React.FC<{
           {/* Right Column: Controls */}
           <div className="lg:col-span-7 order-2 lg:order-2 space-y-8">
 
-            <h2 className="text-3xl font-serif text-stone-800 text-center lg:text-left mb-8">Customize Your Photo</h2>
+            <div className="mb-8 text-center lg:text-left">
+              <span className="eyebrow">Studio / Customize</span>
+              <h2 className="mt-2 font-serif text-4xl font-normal leading-[1.05] tracking-tight text-stone-900">
+                Customize Your Photo
+              </h2>
+            </div>
 
             {/* Camera/Upload Section */}
-            <div>
+            <div className="panel p-6">
               {showCamera && photos.length < slotCount ? (
-                <div className="relative bg-black rounded-[2.5rem] overflow-hidden shadow-2xl mx-auto lg:mx-0 w-fit ring-8 ring-white/50">
+                <div className="relative mx-auto w-fit overflow-hidden rounded-[2rem] bg-black shadow-2xl ring-8 ring-white/50 lg:mx-0">
                   <div className="absolute top-0 left-0 right-0 p-6 z-20 flex justify-between items-start pointer-events-none">
                     <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/30 backdrop-blur-md border border-white/10 text-white text-sm font-medium pointer-events-auto">
                       <span className="relative flex h-2.5 w-2.5 mr-1">
@@ -405,35 +410,35 @@ const BoothContent: React.FC<{
                   <CameraComponent onCapture={handlePhotoCapture} layout={layout} />
                 </div>
               ) : (
-                <div className="text-center lg:text-left mb-8">
+                <div className="text-center lg:text-left">
                   <button
                     onClick={toggleCamera}
                     disabled={photos.length >= slotCount}
-                    className="inline-flex items-center gap-3 bg-stone-800 hover:bg-black text-white px-8 py-4 rounded-full font-bold shadow-lg transition-all hover:scale-105 active:scale-95 disabled:bg-stone-300 disabled:cursor-not-allowed"
+                    className="btn-primary px-8 py-4"
                   >
                     <Camera className="w-5 h-5" />
                     {photos.length >= slotCount ? 'Photo Strip Ready' : `Take Photos (${photos.length}/${slotCount})`}
                   </button>
-                  <p className="mt-3 text-stone-500 text-sm pl-2">Click to start the camera sequence</p>
+                  <p className="mt-2.5 text-sm text-stone-500">Click to start the camera sequence</p>
+                </div>
+              )}
+
+              {!showCamera && photos.length < slotCount && (
+                <div className="mt-5 border-t border-stone-200/70 pt-5 text-center lg:text-left">
+                  <p className="mb-3 text-sm text-stone-500">Or upload existing photos</p>
+                  <label className="btn-soft cursor-pointer">
+                    <ImageIcon className="w-5 h-5" />
+                    <span>Upload Photo</span>
+                    <input type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
+                  </label>
                 </div>
               )}
             </div>
 
-            {!showCamera && photos.length < slotCount && (
-              <div className="text-center lg:text-left mb-8 -mt-6">
-                <p className="text-sm text-stone-600 mb-2">Or upload existing photos</p>
-                <label className="inline-flex items-center gap-3 bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 px-6 py-3 rounded-full font-medium shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer">
-                  <ImageIcon className="w-5 h-5" />
-                  <span>Upload Photo</span>
-                  <input type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
-                </label>
-              </div>
-            )}
-
             {/* Duo Split: share link untuk kolom 2 */}
             {isDuo && (
-              <div className="bg-white/70 border border-blue-100 rounded-3xl p-6 space-y-4">
-                <h3 className="text-lg font-semibold text-stone-800 flex flex-wrap items-center gap-2">
+              <div className="panel space-y-4 p-6">
+                <h3 className="flex flex-wrap items-center gap-2 font-serif text-xl text-stone-900">
                   <Users className="w-5 h-5 text-blue-500" /> Duo Split
                   {duoShareUrl && (
                     <span
@@ -462,7 +467,7 @@ const BoothContent: React.FC<{
                   <button
                     onClick={handleCreateShareLink}
                     disabled={photos.length < DUO_SLOTS || duoBusy}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-500 text-white font-semibold hover:bg-blue-600 transition-colors disabled:bg-stone-300 disabled:cursor-not-allowed"
+                    className="btn-primary px-6 py-3"
                   >
                     {duoBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
                     {photos.length < DUO_SLOTS
@@ -500,11 +505,11 @@ const BoothContent: React.FC<{
             )}
 
             {/* Templates & Colors */}
-            <div className="space-y-6">
+            <div className="panel space-y-7 p-6">
 
               {/* Text Color Picker */}
               <div>
-                <h3 className="text-lg font-medium text-stone-700 mb-4">Text Color:</h3>
+                <h3 className="section-label mb-4">Text Color</h3>
                 <div className="flex gap-4 overflow-x-visible p-2 flex-wrap">
                   {[
                     '#ffffff', '#000000', '#1E3E62', '#EF6F4C',
@@ -536,10 +541,10 @@ const BoothContent: React.FC<{
                 </div>
               </div>
 
-              <div className="space-y-8">
+              <div className="space-y-7">
                 {/* Photo Shapes */}
                 <div>
-                  <h3 className="text-lg font-medium text-stone-700 mb-4">Photo Shape:</h3>
+                  <h3 className="section-label mb-4">Photo Shape</h3>
                   <div className="flex flex-wrap gap-4">
                     {[
                       { id: 'rect', label: 'Square', iconClass: 'rounded-none' },
@@ -573,7 +578,7 @@ const BoothContent: React.FC<{
 
                 {/* Templates */}
                 <div>
-                  <h3 className="text-lg font-medium text-stone-700 mb-4">Templates & Colors:</h3>
+                  <h3 className="section-label mb-4">Templates &amp; Colors</h3>
                   <div className="grid grid-cols-6 sm:grid-cols-8 gap-3">
                     <label className="w-full aspect-square rounded-full border-2 border-dashed border-stone-300 flex items-center justify-center text-stone-400 hover:text-blue-500 hover:border-blue-500 cursor-pointer transition-colors bg-white">
                       <Upload className="w-5 h-5" />
@@ -601,9 +606,9 @@ const BoothContent: React.FC<{
                 </div>
 
                 {/* Stickers (Supabase) */}
-                <div className="bg-white/50 rounded-3xl p-6 border border-white/60">
-                  <h3 className="text-lg font-medium text-stone-700 mb-4 flex items-center gap-2">
-                    <Sticker className="w-5 h-5" /> Add Stickers
+                <div className="rounded-2xl border border-stone-100 bg-stone-50/70 p-5">
+                  <h3 className="section-label mb-4 flex items-center gap-2">
+                    <Sticker className="h-4 w-4" /> Add Stickers
                   </h3>
                   <div className="grid grid-cols-6 sm:grid-cols-8 gap-3 max-h-60 overflow-y-auto custom-scrollbar p-1">
                     {fetchedStickers.length === 0 ? (
